@@ -41,8 +41,10 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-button {
-  color: inherit;
+@layer base {
+  button {
+    color: inherit;
+  }
 }
 
 a {

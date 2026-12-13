@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import OrderConfirmation, {
+  type OrderedItem,
+} from "@/components/OrderConfirmation";
 
 type Restaurant = {
   id: number;
@@ -161,6 +164,8 @@ export default function Home() {
   const [favorites, setFavorites] = useState<number[]>([]);
   const [cart, setCart] = useState<Record<number, number>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  const [confirmedItems, setConfirmedItems] = useState<OrderedItem[] | null>(null);
+  const [confirmedEta, setConfirmedEta] = useState("30–35 minutes");
 
   const visibleRestaurants = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -197,8 +202,33 @@ export default function Home() {
     );
   }
 
+  function formatDishName(term: string) {
+    return term
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  }
+
   function addToCart(id: number) {
-    setCart((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+    const nextQty = (cart[id] ?? 0) + 1;
+    setCart((current) => ({ ...current, [id]: nextQty }));
+
+    const picked = restaurants.find((r) => r.id === id);
+    if (picked) {
+      setConfirmedEta(picked.time.replace("min", "minutes"));
+      setConfirmedItems([
+        {
+          id: picked.id,
+          name: picked.searchTerms[0]
+            ? formatDishName(picked.searchTerms[0])
+            : picked.name,
+          restaurant: picked.name,
+          price: picked.cost,
+          image: picked.image,
+          quantity: nextQty,
+        },
+      ]);
+    }
   }
 
   function changeQuantity(id: number, change: number) {
@@ -211,6 +241,21 @@ export default function Home() {
       }
       return { ...current, [id]: nextCount };
     });
+  }
+
+  if (confirmedItems) {
+    return (
+      <OrderConfirmation
+        items={confirmedItems}
+        estimatedDelivery={confirmedEta}
+        onBack={() => setConfirmedItems(null)}
+        onExploreAddOns={() => {
+          setConfirmedItems(null);
+          setCartOpen(true);
+        }}
+        onSkipAndTrack={() => setConfirmedItems(null)}
+      />
+    );
   }
 
   return (
@@ -500,7 +545,28 @@ export default function Home() {
                 <div className="cart-total">
                   <span>Subtotal</span><strong>₹{cartTotal}</strong>
                 </div>
-                <button className="checkout-button" type="button">
+                <button
+                  className="checkout-button"
+                  type="button"
+                  onClick={() => {
+                    setCartOpen(false);
+                    setConfirmedEta(
+                      (cartItems[0]?.time ?? "30–35 min").replace("min", "minutes"),
+                    );
+                    setConfirmedItems(
+                      cartItems.map((item) => ({
+                        id: item.id,
+                        name: item.searchTerms[0]
+                          ? formatDishName(item.searchTerms[0])
+                          : item.name,
+                        restaurant: item.name,
+                        price: item.cost,
+                        image: item.image,
+                        quantity: cart[item.id],
+                      })),
+                    );
+                  }}
+                >
                   Continue to checkout <span>₹{cartTotal} ↗</span>
                 </button>
                 <p className="checkout-note">Delivery and taxes calculated at checkout.</p>
