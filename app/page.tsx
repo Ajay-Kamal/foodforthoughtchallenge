@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import OrderConfirmation, {
   type OrderedItem,
 } from "@/components/OrderConfirmation";
+import SmartAddOns from "@/components/SmartAddOns";
 
 type Restaurant = {
   id: number;
@@ -166,6 +167,8 @@ export default function Home() {
   const [cartOpen, setCartOpen] = useState(false);
   const [confirmedItems, setConfirmedItems] = useState<OrderedItem[] | null>(null);
   const [confirmedEta, setConfirmedEta] = useState("30–35 minutes");
+  const [showAddOns, setShowAddOns] = useState(false);
+  const [cartAddOns, setCartAddOns] = useState<OrderedItem[]>([]);
 
   const visibleRestaurants = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -187,12 +190,23 @@ export default function Home() {
     });
   }, [activeFilters, category, query]);
 
-  const cartCount = Object.values(cart).reduce((total, count) => total + count, 0);
-  const cartItems = restaurants.filter((restaurant) => cart[restaurant.id]);
-  const cartTotal = cartItems.reduce(
-    (total, restaurant) => total + restaurant.cost * cart[restaurant.id],
+const addOnCount = cartAddOns.reduce(
+    (total, item) => total + (item.quantity ?? 1),
     0,
   );
+  const addOnTotal = cartAddOns.reduce(
+    (total, item) => total + item.price * (item.quantity ?? 1),
+    0,
+  );
+
+  const cartCount =
+    Object.values(cart).reduce((total, count) => total + count, 0) + addOnCount;
+  const cartItems = restaurants.filter((restaurant) => cart[restaurant.id]);
+  const cartTotal =
+    cartItems.reduce(
+      (total, restaurant) => total + restaurant.cost * cart[restaurant.id],
+      0,
+    ) + addOnTotal;
 
   function toggleFilter(filter: string) {
     setActiveFilters((current) =>
@@ -243,20 +257,63 @@ export default function Home() {
     });
   }
 
-  if (confirmedItems) {
-    return (
-      <OrderConfirmation
-        items={confirmedItems}
-        estimatedDelivery={confirmedEta}
-        onBack={() => setConfirmedItems(null)}
-        onExploreAddOns={() => {
-          setConfirmedItems(null);
-          setCartOpen(true);
-        }}
-        onSkipAndTrack={() => setConfirmedItems(null)}
-      />
+  function changeAddOnQuantity(id: string | number, change: number) {
+    setCartAddOns((current) =>
+      current
+        .map((item) =>
+          item.id === id
+            ? { ...item, quantity: (item.quantity ?? 1) + change }
+            : item,
+        )
+        .filter((item) => (item.quantity ?? 0) > 0),
     );
   }
+
+if (confirmedItems && showAddOns) {
+  return (
+    <SmartAddOns
+      primaryRestaurant={confirmedItems[0]?.restaurant ?? "The Saffron House"}
+      onBack={() => setShowAddOns(false)}
+      onConfirmAddOns={(addedItems) => {
+        setConfirmedItems((prev) => [...(prev ?? []), ...addedItems]);
+        setCartAddOns((current) => {
+          const next = [...current];
+          for (const added of addedItems) {
+            const idx = next.findIndex((item) => item.id === added.id);
+            if (idx >= 0) {
+              next[idx] = {
+                ...next[idx],
+                quantity: (next[idx].quantity ?? 1) + (added.quantity ?? 1),
+              };
+            } else {
+              next.push(added);
+            }
+          }
+          return next;
+        });
+        setShowAddOns(false);
+      }}
+    />
+  );
+}
+
+if (confirmedItems) {
+  return (
+    <OrderConfirmation
+      items={confirmedItems}
+      estimatedDelivery={confirmedEta}
+      onBack={() => {
+        setShowAddOns(false);
+        setConfirmedItems(null);
+      }}
+      onExploreAddOns={() => setShowAddOns(true)}
+      onSkipAndTrack={() => {
+        setShowAddOns(false);
+        setConfirmedItems(null);
+      }}
+    />
+  );
+}
 
   return (
     <main>
@@ -524,7 +581,7 @@ export default function Home() {
                 ×
               </button>
             </div>
-            {cartItems.length ? (
+            {cartItems.length + cartAddOns.length > 0 ? (
               <>
                 <div className="cart-items">
                   {cartItems.map((item) => (
@@ -541,6 +598,20 @@ export default function Home() {
                       </div>
                     </div>
                   ))}
+                  {cartAddOns.map((item) => (
+                    <div className="cart-item" key={item.id}>
+                      <div className="cart-item-photo" style={{ backgroundImage: `url("${item.image}")` }} />
+                      <div className="cart-item-info">
+                        <strong>{item.name}</strong>
+                        <span>₹{item.price} · {item.restaurant} · Smart Add-On</span>
+                      </div>
+                      <div className="quantity-control">
+                        <button type="button" onClick={() => changeAddOnQuantity(item.id, -1)} aria-label={`Remove one ${item.name}`}>−</button>
+                        <span>{item.quantity ?? 1}</span>
+                        <button type="button" onClick={() => changeAddOnQuantity(item.id, 1)} aria-label={`Add one ${item.name}`}>+</button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
                 <div className="cart-total">
                   <span>Subtotal</span><strong>₹{cartTotal}</strong>
@@ -553,8 +624,8 @@ export default function Home() {
                     setConfirmedEta(
                       (cartItems[0]?.time ?? "30–35 min").replace("min", "minutes"),
                     );
-                    setConfirmedItems(
-                      cartItems.map((item) => ({
+                    setConfirmedItems([
+                      ...cartItems.map((item) => ({
                         id: item.id,
                         name: item.searchTerms[0]
                           ? formatDishName(item.searchTerms[0])
@@ -564,7 +635,8 @@ export default function Home() {
                         image: item.image,
                         quantity: cart[item.id],
                       })),
-                    );
+                      ...cartAddOns,
+                    ]);
                   }}
                 >
                   Continue to checkout <span>₹{cartTotal} ↗</span>
