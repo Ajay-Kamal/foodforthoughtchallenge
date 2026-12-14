@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import OrderConfirmation, {
-  type OrderedItem,
-} from "@/components/OrderConfirmation";
-import SmartAddOns from "@/components/SmartAddOns";
+import OrderTracking, {
+  type TrackedOrderItem as OrderedItem,
+} from "@/components/OrderTracking";
 import {
   InstamartSection,
   SwiggyBottomSections,
@@ -247,8 +246,6 @@ export default function Home() {
   const [confirmedItems, setConfirmedItems] = useState<OrderedItem[] | null>(
     null,
   );
-  const [confirmedEta, setConfirmedEta] = useState("30–35 minutes");
-  const [showAddOns, setShowAddOns] = useState(false);
   const [cartAddOns, setCartAddOns] = useState<OrderedItem[]>([]);
 
   const visibleRestaurants = useMemo(() => {
@@ -309,7 +306,6 @@ export default function Home() {
 
     const picked = restaurants.find((r) => r.id === id);
     if (picked) {
-      setConfirmedEta(picked.time.replace("min", "minutes"));
       setConfirmedItems([
         {
           id: picked.id,
@@ -349,51 +345,43 @@ export default function Home() {
     );
   }
 
-  if (confirmedItems && showAddOns) {
-    return (
-      <SmartAddOns
-        primaryRestaurant={confirmedItems[0]?.restaurant ?? "The Saffron House"}
-        onBack={() => setShowAddOns(false)}
-        onConfirmAddOns={(addedItems) => {
-          setConfirmedItems((prev) => [...(prev ?? []), ...addedItems]);
+if (confirmedItems) {
+  return (
+    <OrderTracking
+      items={confirmedItems}
+      onBack={() => setConfirmedItems(null)}
+      onAddItemsAndContinue={(selectedAddOns) => {
+        if (selectedAddOns.length > 0) {
           setCartAddOns((current) => {
             const next = [...current];
-            for (const added of addedItems) {
-              const idx = next.findIndex((item) => item.id === added.id);
+            for (const entry of selectedAddOns) {
+              const idx = next.findIndex((item) => item.id === entry.item.id);
               if (idx >= 0) {
                 next[idx] = {
                   ...next[idx],
-                  quantity: (next[idx].quantity ?? 1) + (added.quantity ?? 1),
+                  quantity: (next[idx].quantity ?? 1) + entry.qty,
                 };
               } else {
-                next.push(added);
+                next.push({
+                  id: entry.item.id,
+                  name: entry.item.name,
+                  restaurant:
+                    entry.item.category === "same"
+                      ? (confirmedItems[0]?.restaurant ?? "Same Restaurant")
+                      : "On Your Route",
+                  price: entry.item.price,
+                  image: entry.item.image,
+                  quantity: entry.qty,
+                });
               }
             }
             return next;
           });
-          setShowAddOns(false);
-        }}
-      />
-    );
-  }
-
-  if (confirmedItems) {
-    return (
-      <OrderConfirmation
-        items={confirmedItems}
-        estimatedDelivery={confirmedEta}
-        onBack={() => {
-          setShowAddOns(false);
-          setConfirmedItems(null);
-        }}
-        onExploreAddOns={() => setShowAddOns(true)}
-        onSkipAndTrack={() => {
-          setShowAddOns(false);
-          setConfirmedItems(null);
-        }}
-      />
-    );
-  }
+        }
+      }}
+    />
+  );
+}
 
   return (
     <div className="min-h-screen bg-white text-[#02060C]">
@@ -841,12 +829,6 @@ export default function Home() {
                   type="button"
                   onClick={() => {
                     setCartOpen(false);
-                    setConfirmedEta(
-                      (cartItems[0]?.time ?? "30–35 min").replace(
-                        "min",
-                        "minutes",
-                      ),
-                    );
                     setConfirmedItems([
                       ...cartItems.map((item) => ({
                         id: item.id,
