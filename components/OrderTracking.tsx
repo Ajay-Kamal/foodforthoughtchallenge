@@ -218,7 +218,7 @@ export default function OrderTracking({
   onBack,
   onAddItemsAndContinue,
 }: OrderTrackingProps) {
-  const [secondsLeft, setSecondsLeft] = useState(119); // 01:59 countdown
+  const [secondsLeft, setSecondsLeft] = useState(300); // 05:00 countdown
   const [activeTab, setActiveTab] = useState<"same" | "route">("same");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [orderItems, setOrderItems] = useState<TrackedOrderItem[]>(items);
@@ -867,7 +867,7 @@ export default function OrderTracking({
                   Smart Add-On
                 </h3>
                 <p className="text-[12px] font-medium text-[#686B78]">
-                  Add more to your meal in 2 minutes
+                  Add more to your meal in 5 minutes
                 </p>
               </div>
             </div>
