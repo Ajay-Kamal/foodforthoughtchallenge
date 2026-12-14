@@ -284,17 +284,31 @@ export default function OrderConfirmedTracking({
                   <path d="M560 0 L535 440" />
                   <path d="M760 0 L785 440" />
                 </g>
-                <g stroke="#FFFFFF" strokeWidth="10" fill="none" strokeLinecap="round">
+                <g
+                  stroke="#FFFFFF"
+                  strokeWidth="10"
+                  fill="none"
+                  strokeLinecap="round"
+                >
                   <path d="M0 150 Q300 125 600 160 T900 145" />
                   <path d="M80 390 Q280 345 440 330 T850 375" />
                   <path d="M400 430 Q435 280 480 190 T550 15" />
                 </g>
-                <g fill="#7A818E" fontFamily="sans-serif" fontWeight="600" fontSize="12">
+                <g
+                  fill="#7A818E"
+                  fontFamily="sans-serif"
+                  fontWeight="600"
+                  fontSize="12"
+                >
                   <text x="220" y="75">VINAYAKA NAGAR</text>
                   <text x="45" y="215">PRAGATHNAGAR</text>
-                  <text x="165" y="275" fontSize="14" fill="#5B626E">Kothaguda</text>
+                  <text x="165" y="275" fontSize="14" fill="#5B626E">
+                    Kothaguda
+                  </text>
                   <text x="640" y="220">JUBILEE ENCLAVE</text>
-                  <text x="515" y="310" fontSize="14" fill="#5B626E">WHITEFIELDS</text>
+                  <text x="515" y="310" fontSize="14" fill="#5B626E">
+                    WHITEFIELDS
+                  </text>
                 </g>
                 <g fill="#9AA0AA" fontFamily="sans-serif" fontSize="10.5">
                   <text x="200" y="135">Hitech City Main Rd</text>
@@ -358,77 +372,87 @@ export default function OrderConfirmedTracking({
                 </div>
               </div>
 
-              {/* Scooter Rider Mid-Route */}
-              <div className="absolute left-[43%] top-[53%] -translate-x-1/2 -translate-y-1/2 drop-shadow-md">
-                <svg viewBox="0 0 84 74" className="w-16 h-14 shrink-0 drop-shadow-md" fill="none">
-  {/* Back & Front Wheels */}
-  <circle cx="22" cy="55" r="9.5" fill="#18181B" />
-  <circle cx="22" cy="55" r="4.2" fill="#FFFFFF" />
-  <circle cx="22" cy="55" r="1.6" fill="#6B7280" />
+              {/* Scooter Rider Mid-Route (Facing down-left toward Your Location) */}
+              <div className="absolute left-[44%] top-[61%] -translate-x-1/2 -translate-y-1/2 drop-shadow-md">
+                <svg
+                  viewBox="0 0 84 74"
+                  className="w-16 h-14 shrink-0 drop-shadow-md"
+                  style={{ transform: "scaleX(-1) rotate(32deg)" }}
+                  fill="none"
+                >
+                  {/* Back & Front Wheels */}
+                  <circle cx="22" cy="55" r="9.5" fill="#18181B" />
+                  <circle cx="22" cy="55" r="4.2" fill="#FFFFFF" />
+                  <circle cx="22" cy="55" r="1.6" fill="#6B7280" />
 
-  <circle cx="59" cy="47" r="9.5" fill="#18181B" />
-  <circle cx="59" cy="47" r="4.2" fill="#FFFFFF" />
-  <circle cx="59" cy="47" r="1.6" fill="#6B7280" />
+                  <circle cx="59" cy="47" r="9.5" fill="#18181B" />
+                  <circle cx="59" cy="47" r="4.2" fill="#FFFFFF" />
+                  <circle cx="59" cy="47" r="1.6" fill="#6B7280" />
 
-  {/* Scooter Rear Body & Front Fender */}
-  <path
-    d="M11 49 C12 40 20 37 29 38 L44 37 L49 27 L55 27 L53 45 C47 48 39 49 32 49 L14 51 Z"
-    fill="#FF5200"
-  />
-  <path
-    d="M49 39 C53 34 62 34 67 39 L63 42 C59 39 54 40 51 43 Z"
-    fill="#FF5200"
-  />
+                  {/* Scooter Rear Body & Front Fender */}
+                  <path
+                    d="M11 49 C12 40 20 37 29 38 L44 37 L49 27 L55 27 L53 45 C47 48 39 49 32 49 L14 51 Z"
+                    fill="#FF5200"
+                  />
+                  <path
+                    d="M49 39 C53 34 62 34 67 39 L63 42 C59 39 54 40 51 43 Z"
+                    fill="#FF5200"
+                  />
 
-  {/* Black Seat */}
-  <path
-    d="M16 39 C22 36 30 35 35 37 L34 40 L15 41 Z"
-    fill="#1F2937"
-  />
+                  {/* Black Seat */}
+                  <path
+                    d="M16 39 C22 36 30 35 35 37 L34 40 L15 41 Z"
+                    fill="#1F2937"
+                  />
 
-  {/* Rider Leg & Shoe */}
-  <path
-    d="M27 36 L40 33 L44 43 L49 43"
-    stroke="#1F2937"
-    strokeWidth="5.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  />
+                  {/* Rider Leg & Shoe */}
+                  <path
+                    d="M27 36 L40 33 L44 43 L49 43"
+                    stroke="#1F2937"
+                    strokeWidth="5.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
 
-  {/* Rider Orange Shirt & Arm */}
-  <path
-    d="M23 23 C25 21 30 22 31 26 L32 36 L24 37 Z"
-    fill="#FF6B00"
-  />
-  <path
-    d="M29 25 L38 29 L45 25"
-    stroke="#FF8533"
-    strokeWidth="4.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  />
-  <circle cx="46" cy="24.5" r="2.2" fill="#78350F" />
+                  {/* Rider Orange Shirt & Arm */}
+                  <path
+                    d="M23 23 C25 21 30 22 31 26 L32 36 L24 37 Z"
+                    fill="#FF6B00"
+                  />
+                  <path
+                    d="M29 25 L38 29 L45 25"
+                    stroke="#FF8533"
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="46" cy="24.5" r="2.2" fill="#78350F" />
 
-  {/* Rider Head & Helmet */}
-  <circle cx="27.5" cy="16" r="4.5" fill="#FDBA74" />
-  <path d="M23 15 C23 10 31 9 32 14 L23 15 Z" fill="#FF5200" />
-  <path d="M22 14.5 L33 13.5" stroke="#EA580C" strokeWidth="1.8" strokeLinecap="round" />
+                  {/* Rider Head & Helmet */}
+                  <circle cx="27.5" cy="16" r="4.5" fill="#FDBA74" />
+                  <path d="M23 15 C23 10 31 9 32 14 L23 15 Z" fill="#FF5200" />
+                  <path
+                    d="M22 14.5 L33 13.5"
+                    stroke="#EA580C"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
 
-  {/* Front Swiggy Delivery Box */}
-  <path
-    d="M45 22 L62 15 L67 30 L50 37 Z"
-    fill="#FF5200"
-    stroke="#FFFFFF"
-    strokeWidth="1.2"
-    strokeLinejoin="round"
-  />
-  {/* White Swiggy Pin on Box */}
-  <path
-    d="M56.5 22.5 C54.8 22.5 53.5 23.8 53.5 25.5 C53.5 27.6 56.5 30.5 56.5 30.5 C56.5 30.5 59.5 27.6 59.5 25.5 C59.5 23.8 58.2 22.5 56.5 22.5 Z"
-    fill="#FFFFFF"
-  />
-  <circle cx="56.5" cy="25.3" r="1.1" fill="#FF5200" />
-</svg>
+                  {/* Front Swiggy Delivery Box */}
+                  <path
+                    d="M45 22 L62 15 L67 30 L50 37 Z"
+                    fill="#FF5200"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.2"
+                    strokeLinejoin="round"
+                  />
+                  {/* White Swiggy Pin on Box */}
+                  <path
+                    d="M56.5 22.5 C54.8 22.5 53.5 23.8 53.5 25.5 C53.5 27.6 56.5 30.5 56.5 30.5 C56.5 30.5 59.5 27.6 59.5 25.5 C59.5 23.8 58.2 22.5 56.5 22.5 Z"
+                    fill="#FFFFFF"
+                  />
+                  <circle cx="56.5" cy="25.3" r="1.1" fill="#FF5200" />
+                </svg>
               </div>
 
               {/* Pin 3: Your Location (Bottom-Left) */}

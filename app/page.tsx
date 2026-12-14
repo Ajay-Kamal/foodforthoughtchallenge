@@ -8,6 +8,7 @@ import {
   InstamartSection,
   SwiggyBottomSections,
 } from "@/components/SwiggyLandingSections";
+import SwiggyCartPage from "@/components/SwiggyCartPage";
 
 type Restaurant = {
   id: number;
@@ -271,19 +272,9 @@ export default function Home() {
     (total, item) => total + (item.quantity ?? 1),
     0,
   );
-  const addOnTotal = cartAddOns.reduce(
-    (total, item) => total + item.price * (item.quantity ?? 1),
-    0,
-  );
-
   const cartCount =
     Object.values(cart).reduce((total, count) => total + count, 0) + addOnCount;
   const cartItems = restaurants.filter((restaurant) => cart[restaurant.id]);
-  const cartTotal =
-    cartItems.reduce(
-      (total, restaurant) => total + restaurant.cost * cart[restaurant.id],
-      0,
-    ) + addOnTotal;
 
   function toggleFilter(filter: string) {
     setActiveFilters((current) =>
@@ -301,24 +292,7 @@ export default function Home() {
   }
 
   function addToCart(id: number) {
-    const nextQty = (cart[id] ?? 0) + 1;
-    setCart((current) => ({ ...current, [id]: nextQty }));
-
-    const picked = restaurants.find((r) => r.id === id);
-    if (picked) {
-      setConfirmedItems([
-        {
-          id: picked.id,
-          name: picked.searchTerms[0]
-            ? formatDishName(picked.searchTerms[0])
-            : picked.name,
-          restaurant: picked.name,
-          price: picked.cost,
-          image: picked.image,
-          quantity: nextQty,
-        },
-      ]);
-    }
+    setCart((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
   }
 
   function changeQuantity(id: number, change: number) {
@@ -345,46 +319,94 @@ export default function Home() {
     );
   }
 
-if (confirmedItems) {
-  return (
-    <OrderTracking
-      items={confirmedItems}
-      onBack={() => setConfirmedItems(null)}
-      onAddItemsAndContinue={(selectedAddOns) => {
-        if (selectedAddOns.length > 0) {
+  const allCartEntries: OrderedItem[] = [
+    ...cartItems.map((item) => ({
+      id: item.id,
+      name: item.searchTerms[0]
+        ? formatDishName(item.searchTerms[0])
+        : item.name,
+      restaurant: item.name,
+      price: item.cost,
+      image: item.image,
+      quantity: cart[item.id],
+    })),
+    ...cartAddOns,
+  ];
+
+  // Step 2: Swiggy Cart + Smart Add-Ons Page (Images 2 & 3, no time limit)
+  if (cartOpen) {
+    return (
+      <SwiggyCartPage
+        restaurantName={cartItems[0]?.name ?? "The Saffron House"}
+        items={allCartEntries}
+        onBack={() => setCartOpen(false)}
+        onChangeQty={(id, delta) => {
+          if (typeof id === "number") {
+            changeQuantity(id, delta);
+          } else {
+            changeAddOnQuantity(id, delta);
+          }
+        }}
+        onAddSmartItem={(smartItem) => {
           setCartAddOns((current) => {
-            const next = [...current];
-            for (const entry of selectedAddOns) {
-              const idx = next.findIndex((item) => item.id === entry.item.id);
-              if (idx >= 0) {
-                next[idx] = {
-                  ...next[idx],
-                  quantity: (next[idx].quantity ?? 1) + entry.qty,
-                };
-              } else {
-                next.push({
-                  id: entry.item.id,
-                  name: entry.item.name,
-                  restaurant:
-                    entry.item.category === "same"
-                      ? (confirmedItems[0]?.restaurant ?? "Same Restaurant")
-                      : "On Your Route",
-                  price: entry.item.price,
-                  image: entry.item.image,
-                  quantity: entry.qty,
-                });
-              }
+            const idx = current.findIndex((i) => i.id === smartItem.id);
+            if (idx >= 0) {
+              return current.map((i, k) =>
+                k === idx ? { ...i, quantity: (i.quantity ?? 1) + 1 } : i,
+              );
             }
-            return next;
+            return [...current, smartItem];
           });
-        }
-      }}
-    />
-  );
-}
+        }}
+        onProceedToPay={(finalItems) => {
+          setCartOpen(false);
+          setConfirmedItems(finalItems);
+        }}
+      />
+    );
+  }
+
+  // Step 3: Order Tracking Page (Image 4, after payment is done)
+  if (confirmedItems) {
+    return (
+      <OrderTracking
+        items={confirmedItems}
+        onBack={() => setConfirmedItems(null)}
+        onAddItemsAndContinue={(selectedAddOns) => {
+          if (selectedAddOns.length > 0) {
+            setCartAddOns((current) => {
+              const next = [...current];
+              for (const entry of selectedAddOns) {
+                const idx = next.findIndex((item) => item.id === entry.item.id);
+                if (idx >= 0) {
+                  next[idx] = {
+                    ...next[idx],
+                    quantity: (next[idx].quantity ?? 1) + entry.qty,
+                  };
+                } else {
+                  next.push({
+                    id: entry.item.id,
+                    name: entry.item.name,
+                    restaurant:
+                      entry.item.category === "same"
+                        ? (confirmedItems[0]?.restaurant ?? "Same Restaurant")
+                        : entry.item.subtitle,
+                    price: entry.item.price,
+                    image: entry.item.image,
+                    quantity: entry.qty,
+                  });
+                }
+              }
+              return next;
+            });
+          }
+        }}
+      />
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-white text-[#02060C]">
+    <div className="min-h-screen bg-white text-[#02060C] pb-20">
       {/* Swiggy Orange Hero Section */}
       <div className="bg-[#FF5200] text-white">
         {/* Top Navbar */}
@@ -413,20 +435,13 @@ if (confirmedItems) {
             </a>
           </nav>
 
+          {/* Profile Icon */}
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setCartOpen(true)}
-              style={{ backgroundColor: "#02060C", color: "#FFFFFF" }}
-              className="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold shadow-xs transition hover:opacity-90"
-            >
-              <span>Cart</span>
-              {cartCount > 0 && (
-                <span className="rounded-full bg-[#FF5200] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                  {cartCount}
-                </span>
-              )}
-            </button>
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
+              </svg>
+            </div>
           </div>
         </header>
 
@@ -533,9 +548,7 @@ if (confirmedItems) {
               <button
                 key={item.name}
                 type="button"
-                onClick={() =>
-                  setCategory(isSelected ? "All" : item.filter)
-                }
+                onClick={() => setCategory(isSelected ? "All" : item.filter)}
                 className="group flex cursor-pointer flex-col items-center text-center"
               >
                 <div
@@ -734,148 +747,36 @@ if (confirmedItems) {
       {/* App Banner + Cities + Swiggy Footer */}
       <SwiggyBottomSections />
 
-      {/* Cart Drawer (keeps your existing cart + Smart Add-Ons) */}
-      {cartOpen && (
-        <div className="drawer-backdrop" onClick={() => setCartOpen(false)}>
-          <aside
-            className="cart-drawer"
-            onClick={(event) => event.stopPropagation()}
-            aria-label="Your cart"
+      {/* Full-Width Emerald Green View Cart Bar (Image 1) */}
+      {cartCount > 0 && (
+        <div className="fixed bottom-4 inset-x-0 z-40 px-4">
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
+            className="mx-auto flex w-full max-w-5xl cursor-pointer items-center justify-between px-6 py-4 text-[15px] font-extrabold shadow-lg transition hover:opacity-95"
           >
-            <div className="drawer-heading">
-              <div>
-                <span className="section-kicker">YOUR GOOD STUFF</span>
-                <h2>
-                  Your <em>cart.</em>
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="drawer-close"
-                onClick={() => setCartOpen(false)}
-                aria-label="Close cart"
+            <span>
+              {cartCount} {cartCount === 1 ? "item" : "items"} added
+            </span>
+            <span className="flex items-center gap-2 tracking-wide">
+              <span>VIEW CART</span>
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                ×
-              </button>
-            </div>
-            {cartItems.length + cartAddOns.length > 0 ? (
-              <>
-                <div className="cart-items">
-                  {cartItems.map((item) => (
-                    <div className="cart-item" key={item.id}>
-                      <div
-                        className="cart-item-photo"
-                        style={{ backgroundImage: `url("${item.image}")` }}
-                      />
-                      <div className="cart-item-info">
-                        <strong>{item.name}</strong>
-                        <span>
-                          ₹{item.cost} · {item.cuisines[0]}
-                        </span>
-                      </div>
-                      <div className="quantity-control">
-                        <button
-                          type="button"
-                          onClick={() => changeQuantity(item.id, -1)}
-                        >
-                          −
-                        </button>
-                        <span>{cart[item.id]}</span>
-                        <button
-                          type="button"
-                          onClick={() => changeQuantity(item.id, 1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                  {cartAddOns.map((item) => (
-                    <div className="cart-item" key={item.id}>
-                      <div
-                        className="cart-item-photo"
-                        style={{ backgroundImage: `url("${item.image}")` }}
-                      />
-                      <div className="cart-item-info">
-                        <strong>{item.name}</strong>
-                        <span>
-                          ₹{item.price} · {item.restaurant} · Smart Add-On
-                        </span>
-                      </div>
-                      <div className="quantity-control">
-                        <button
-                          type="button"
-                          onClick={() => changeAddOnQuantity(item.id, -1)}
-                        >
-                          −
-                        </button>
-                        <span>{item.quantity ?? 1}</span>
-                        <button
-                          type="button"
-                          onClick={() => changeAddOnQuantity(item.id, 1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="cart-total">
-                  <span>Subtotal</span>
-                  <strong>₹{cartTotal}</strong>
-                </div>
-                <button
-                  className="checkout-button"
-                  type="button"
-                  onClick={() => {
-                    setCartOpen(false);
-                    setConfirmedItems([
-                      ...cartItems.map((item) => ({
-                        id: item.id,
-                        name: item.searchTerms[0]
-                          ? formatDishName(item.searchTerms[0])
-                          : item.name,
-                        restaurant: item.name,
-                        price: item.cost,
-                        image: item.image,
-                        quantity: cart[item.id],
-                      })),
-                      ...cartAddOns,
-                    ]);
-                  }}
-                >
-                  Continue to checkout <span>₹{cartTotal} ↗</span>
-                </button>
-                <p className="checkout-note">
-                  Delivery and taxes calculated at checkout.
-                </p>
-              </>
-            ) : (
-              <div className="cart-empty">
-                <span>🛍️</span>
-                <h3>Your cart’s feeling lonely.</h3>
-                <p>Add a favourite and make its day.</p>
-                <button type="button" onClick={() => setCartOpen(false)}>
-                  Explore the menu
-                </button>
-              </div>
-            )}
-          </aside>
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+            </span>
+          </button>
         </div>
-      )}
-
-      {cartCount > 0 && !cartOpen && (
-        <button
-          type="button"
-          onClick={() => setCartOpen(true)}
-          style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
-          className="fixed right-5 bottom-5 z-30 flex cursor-pointer items-center gap-3 rounded-2xl px-5 py-3 text-xs font-extrabold shadow-lg transition hover:opacity-95"
-        >
-          <span>
-            {cartCount} {cartCount === 1 ? "item" : "items"} · ₹{cartTotal}
-          </span>
-          <span>View Cart →</span>
-        </button>
       )}
     </div>
   );

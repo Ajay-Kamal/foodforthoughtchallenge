@@ -380,7 +380,13 @@ export default function OrderTracking({
               onClick={onBack}
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
               </svg>
               Home
@@ -390,7 +396,13 @@ export default function OrderTracking({
               onClick={onBack}
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <circle cx="11" cy="11" r="7" />
                 <path d="M21 21l-4.35-4.35" />
               </svg>
@@ -400,7 +412,13 @@ export default function OrderTracking({
               className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold"
               style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                 <line x1="3" y1="6" x2="21" y2="6" />
                 <path d="M16 10a4 4 0 0 1-8 0" />
@@ -412,7 +430,13 @@ export default function OrderTracking({
               onClick={onBack}
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M6 7h12l-1 13H7L6 7z" />
                 <path d="M9 7V5a3 3 0 0 1 6 0v2" />
               </svg>
@@ -423,7 +447,13 @@ export default function OrderTracking({
               onClick={onBack}
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7" />
               </svg>
               Dineout
@@ -436,7 +466,13 @@ export default function OrderTracking({
               aria-label="Notifications"
               className="relative w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 transition cursor-pointer"
             >
-              <svg className="w-5 h-5 text-[#3D4152]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="w-5 h-5 text-[#3D4152]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
@@ -466,7 +502,13 @@ export default function OrderTracking({
                 aria-label="Go back"
                 className="w-9 h-9 rounded-full bg-[#F4F5F7] hover:bg-[#E7E9EE] flex items-center justify-center transition cursor-pointer"
               >
-                <svg className="w-4 h-4 text-[#02060C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <svg
+                  className="w-4 h-4 text-[#02060C]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                >
                   <path d="M19 12H5M12 19l-7-7 7-7" />
                 </svg>
               </button>
@@ -486,7 +528,11 @@ export default function OrderTracking({
               aria-label="Order options"
               className="w-9 h-9 rounded-full border border-black/10 flex items-center justify-center hover:bg-black/5 transition cursor-pointer"
             >
-              <svg className="w-4 h-4 text-[#3D4152]" viewBox="0 0 24 24" fill="currentColor">
+              <svg
+                className="w-4 h-4 text-[#3D4152]"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
                 <circle cx="5" cy="12" r="2" />
                 <circle cx="12" cy="12" r="2" />
                 <circle cx="19" cy="12" r="2" />
@@ -523,17 +569,31 @@ export default function OrderTracking({
                 <path d="M740 0 L770 440" />
                 <path d="M960 0 L940 440" />
               </g>
-              <g stroke="#FFFFFF" strokeWidth="10" fill="none" strokeLinecap="round">
+              <g
+                stroke="#FFFFFF"
+                strokeWidth="10"
+                fill="none"
+                strokeLinecap="round"
+              >
                 <path d="M0 140 Q360 115 680 150 T1200 135" />
                 <path d="M120 400 Q320 355 470 340 T960 390" />
                 <path d="M460 430 Q495 280 535 190 T610 15" />
               </g>
-              <g fill="#7A818E" fontFamily="sans-serif" fontWeight="600" fontSize="13">
+              <g
+                fill="#7A818E"
+                fontFamily="sans-serif"
+                fontWeight="600"
+                fontSize="13"
+              >
                 <text x="340" y="75">VINAYAKA NAGAR</text>
                 <text x="120" y="185">PRAGATHNAGAR</text>
-                <text x="245" y="255" fontSize="16" fill="#5B626E">Kothaguda</text>
+                <text x="245" y="255" fontSize="16" fill="#5B626E">
+                  Kothaguda
+                </text>
                 <text x="665" y="210">JUBILEE ENCLAVE</text>
-                <text x="535" y="305" fontSize="15" fill="#5B626E">WHITEFIELDS</text>
+                <text x="535" y="305" fontSize="15" fill="#5B626E">
+                  WHITEFIELDS
+                </text>
               </g>
               <g fill="#9AA0AA" fontFamily="sans-serif" fontSize="11">
                 <text x="320" y="128">Hitech City Main Rd</text>
@@ -559,7 +619,11 @@ export default function OrderTracking({
                   </svg>
                 </span>
                 <span className="w-7 h-7 rounded-full bg-[#282C3F] text-white flex items-center justify-center shadow-md border-2 border-white">
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <svg
+                    className="w-3.5 h-3.5"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
                     <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z" />
                   </svg>
                 </span>
@@ -568,13 +632,20 @@ export default function OrderTracking({
                 <div className="text-[11px] font-bold text-[#02060C] max-w-[115px] truncate">
                   {restaurantName}
                 </div>
-                <div className="text-[10px] font-semibold text-[#686B78]">PG ▾</div>
+                <div className="text-[10px] font-semibold text-[#686B78]">
+                  PG ▾
+                </div>
               </div>
             </div>
 
-            {/* Delivery Rider Marker */}
+            {/* Delivery Rider Marker (Facing down-left toward delivery pin) */}
             <div className="absolute left-[42%] sm:left-[44%] top-[24%] -translate-x-1/2 -translate-y-1/2 flex items-center drop-shadow-md">
-              <svg viewBox="0 0 84 74" className="w-16 h-14 shrink-0 drop-shadow-md" fill="none">
+              <svg
+                viewBox="0 0 84 74"
+                className="w-16 h-14 shrink-0 drop-shadow-md"
+                style={{ transform: "scaleX(-1) rotate(24deg)" }}
+                fill="none"
+              >
                 <circle cx="22" cy="55" r="9.5" fill="#18181B" />
                 <circle cx="22" cy="55" r="4.2" fill="#FFFFFF" />
                 <circle cx="22" cy="55" r="1.6" fill="#6B7280" />
@@ -620,7 +691,12 @@ export default function OrderTracking({
 
                 <circle cx="27.5" cy="16" r="4.5" fill="#FDBA74" />
                 <path d="M23 15 C23 10 31 9 32 14 L23 15 Z" fill="#FF5200" />
-                <path d="M22 14.5 L33 13.5" stroke="#EA580C" strokeWidth="1.8" strokeLinecap="round" />
+                <path
+                  d="M22 14.5 L33 13.5"
+                  stroke="#EA580C"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
 
                 <path
                   d="M45 22 L62 15 L67 30 L50 37 Z"
@@ -636,7 +712,7 @@ export default function OrderTracking({
                 <circle cx="56.5" cy="25.3" r="1.1" fill="#FF5200" />
               </svg>
 
-              <span className="-ml-3 -mt-3 -rotate-6 bg-[#1B1E24] text-white text-[10px] font-extrabold px-2.5 py-1 rounded-md shadow-md tracking-wide border border-white/20">
+              <span className="-ml-1 -mt-4 bg-[#1B1E24] text-white text-[10px] font-extrabold px-2.5 py-1 rounded-md shadow-md tracking-wide border border-white/20">
                 BHIM▸
               </span>
             </div>
@@ -653,14 +729,17 @@ export default function OrderTracking({
                     Out for delivery
                   </h2>
                   <p className="text-[13px] font-medium text-[#686B78] mt-1 leading-relaxed">
-                    High demand! Partner will arrive after delivering a nearby order
+                    High demand! Partner will arrive after delivering a nearby
+                    order
                   </p>
                 </div>
                 <div
                   className="shrink-0 w-[62px] h-[62px] rounded-xl flex flex-col items-center justify-center text-white shadow-sm"
                   style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
                 >
-                  <span className="text-[22px] font-extrabold leading-none">16</span>
+                  <span className="text-[22px] font-extrabold leading-none">
+                    16
+                  </span>
                   <span className="text-[12px] font-semibold mt-0.5">mins</span>
                 </div>
               </div>
@@ -699,7 +778,11 @@ export default function OrderTracking({
                     className="w-9 h-9 rounded-full bg-[#FFF0E6] flex items-center justify-center hover:bg-[#FFE0CC] transition cursor-pointer"
                     style={{ color: "#FF5200" }}
                   >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
                       <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z" />
                     </svg>
                   </button>
@@ -737,7 +820,11 @@ export default function OrderTracking({
                   <span className="w-7 h-7 rounded-lg bg-white border border-black/5 flex items-center justify-center shadow-xs">
                     <svg className="w-4 h-4" viewBox="0 0 24 24">
                       <path fill="#F37021" d="M6 4l10 8-10 8z" />
-                      <path fill="#138808" d="M10 4l10 8-10 8z" opacity="0.85" />
+                      <path
+                        fill="#138808"
+                        d="M10 4l10 8-10 8z"
+                        opacity="0.85"
+                      />
                     </svg>
                   </span>
                   <div className="text-[12.5px] leading-snug">
@@ -749,7 +836,13 @@ export default function OrderTracking({
                     </div>
                   </div>
                 </div>
-                <svg className="w-4 h-4 text-[#686B78] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <svg
+                  className="w-4 h-4 text-[#686B78] shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                >
                   <path d="M9 18l6-6-6-6" />
                 </svg>
               </div>
@@ -787,7 +880,13 @@ export default function OrderTracking({
                 color: "#FF5200",
               }}
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+              >
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 7v5l3 2" />
               </svg>
@@ -920,7 +1019,13 @@ export default function OrderTracking({
                     className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5"
                     style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
                   >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
                       <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
                       <circle cx="12" cy="11" r="2" />
                     </svg>
@@ -950,7 +1055,11 @@ export default function OrderTracking({
                         }}
                       >
                         {rest.logoType === "coffee" ? (
-                          <svg className="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                          <svg
+                            className="w-7 h-7"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                          >
                             <path d="M18 8h1a4 4 0 0 1 0 8h-1v1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8h14zm0 6h1a2 2 0 0 0 0-4h-1v4zM8 3h1.5v3H8V3zm3.5 0H13v3h-1.5V3z" />
                           </svg>
                         ) : (
@@ -1058,7 +1167,13 @@ export default function OrderTracking({
                           color: "#138A5B",
                         }}
                       >
-                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                        <svg
+                          className="w-3 h-3"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                        >
                           <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
                           <circle cx="12" cy="11" r="2" />
                         </svg>
@@ -1148,7 +1263,13 @@ export default function OrderTracking({
                   className="w-7 h-7 rounded-lg flex items-center justify-center"
                   style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
                 >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                  >
                     <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
                     <rect x="9" y="3" width="6" height="4" rx="1" />
                   </svg>
