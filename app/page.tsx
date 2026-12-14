@@ -5,6 +5,10 @@ import OrderConfirmation, {
   type OrderedItem,
 } from "@/components/OrderConfirmation";
 import SmartAddOns from "@/components/SmartAddOns";
+import {
+  InstamartSection,
+  SwiggyBottomSections,
+} from "@/components/SwiggyLandingSections";
 
 type Restaurant = {
   id: number;
@@ -17,6 +21,8 @@ type Restaurant = {
   image: string;
   tag: string;
   searchTerms: string[];
+  distance: string;
+  location: string;
 };
 
 const restaurants: Restaurant[] = [
@@ -27,11 +33,13 @@ const restaurants: Restaurant[] = [
     rating: "4.6",
     time: "25–30 min",
     cost: 320,
-    offer: "ITEMS AT ₹99",
+    offer: "Flat 15% off on pre-booking",
     image:
       "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=900&q=85",
     tag: "BESTSELLER",
     searchTerms: ["chicken biryani", "paneer tikka", "butter chicken"],
+    distance: "2.1 km",
+    location: "Indiranagar, Bengaluru",
   },
   {
     id: 2,
@@ -45,6 +53,8 @@ const restaurants: Restaurant[] = [
       "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=85",
     tag: "WOOD FIRED",
     searchTerms: ["margherita", "pepperoni", "garlic bread"],
+    distance: "2.7 km",
+    location: "100 Feet Rd, Indiranagar",
   },
   {
     id: 3,
@@ -58,6 +68,8 @@ const restaurants: Restaurant[] = [
       "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85",
     tag: "CROWD FAVOURITE",
     searchTerms: ["cheeseburger", "fries", "chicken burger"],
+    distance: "1.8 km",
+    location: "CMH Road, Indiranagar",
   },
   {
     id: 4,
@@ -71,6 +83,8 @@ const restaurants: Restaurant[] = [
       "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85",
     tag: "CHEF’S SPECIAL",
     searchTerms: ["sushi", "ramen", "miso"],
+    distance: "3.4 km",
+    location: "Domlur, Bengaluru",
   },
   {
     id: 5,
@@ -84,6 +98,8 @@ const restaurants: Restaurant[] = [
       "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85",
     tag: "FRESH & FEEL-GOOD",
     searchTerms: ["salad", "avocado", "grain bowl"],
+    distance: "2.5 km",
+    location: "HAL 2nd Stage, Bengaluru",
   },
   {
     id: 6,
@@ -97,6 +113,8 @@ const restaurants: Restaurant[] = [
       "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85",
     tag: "SWEET TOOTH",
     searchTerms: ["cake", "pastry", "strawberry"],
+    distance: "1.9 km",
+    location: "Defence Colony, Bengaluru",
   },
   {
     id: 7,
@@ -110,6 +128,8 @@ const restaurants: Restaurant[] = [
       "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85",
     tag: "COMFORT IN A CUP",
     searchTerms: ["coffee", "tea", "chai"],
+    distance: "1.4 km",
+    location: "12th Main, Indiranagar",
   },
   {
     id: 8,
@@ -123,40 +143,99 @@ const restaurants: Restaurant[] = [
       "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=85",
     tag: "WOK-FRESH",
     searchTerms: ["noodles", "wok", "dumplings"],
+    distance: "3.1 km",
+    location: "Ulsoor, Bengaluru",
   },
 ];
 
-const cuisines = [
-  { name: "Biryani", icon: "🍛" },
-  { name: "Pizza", icon: "🍕" },
-  { name: "Burgers", icon: "🍔" },
-  { name: "Asian", icon: "🥢" },
-  { name: "Healthy", icon: "🥗" },
-  { name: "Desserts", icon: "🍰" },
-  { name: "Cafe", icon: "☕" },
-  { name: "North Indian", icon: "🫓" },
+const mindCategories = [
+  {
+    name: "Cakes",
+    filter: "Desserts",
+    image:
+      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Pizzas",
+    filter: "Pizza",
+    image:
+      "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Biryani",
+    filter: "Biryani",
+    image:
+      "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Burgers",
+    filter: "Burgers",
+    image:
+      "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Dessert",
+    filter: "Desserts",
+    image:
+      "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Noodles",
+    filter: "Asian",
+    image:
+      "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Salads",
+    filter: "Healthy",
+    image:
+      "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Cafe",
+    filter: "Cafe",
+    image:
+      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "North Indian",
+    filter: "North Indian",
+    image:
+      "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Sushi",
+    filter: "Asian",
+    image:
+      "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Fries",
+    filter: "Burgers",
+    image:
+      "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Shake",
+    filter: "Cafe",
+    image:
+      "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Rolls",
+    filter: "North Indian",
+    image:
+      "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=300&q=80",
+  },
+  {
+    name: "Bakery",
+    filter: "Desserts",
+    image:
+      "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=300&q=80",
+  },
 ];
 
 const filters = ["Rating 4.5+", "Under ₹300", "Fast delivery"];
-
-function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="10.8" cy="10.8" r="6.8" />
-      <path d="m16 16 4 4" />
-    </svg>
-  );
-}
-
-function CartIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 8H6" />
-      <circle cx="10" cy="20" r="1" />
-      <circle cx="18" cy="20" r="1" />
-    </svg>
-  );
-}
 
 export default function Home() {
   const [query, setQuery] = useState("");
@@ -165,7 +244,9 @@ export default function Home() {
   const [favorites, setFavorites] = useState<number[]>([]);
   const [cart, setCart] = useState<Record<number, number>>({});
   const [cartOpen, setCartOpen] = useState(false);
-  const [confirmedItems, setConfirmedItems] = useState<OrderedItem[] | null>(null);
+  const [confirmedItems, setConfirmedItems] = useState<OrderedItem[] | null>(
+    null,
+  );
   const [confirmedEta, setConfirmedEta] = useState("30–35 minutes");
   const [showAddOns, setShowAddOns] = useState(false);
   const [cartAddOns, setCartAddOns] = useState<OrderedItem[]>([]);
@@ -185,12 +266,11 @@ export default function Home() {
         if (filter === "Under ₹300") return restaurant.cost < 300;
         return Number.parseInt(restaurant.time, 10) <= 20;
       });
-
       return matchesCategory && matchesQuery && matchesFilters;
     });
   }, [activeFilters, category, query]);
 
-const addOnCount = cartAddOns.reduce(
+  const addOnCount = cartAddOns.reduce(
     (total, item) => total + (item.quantity ?? 1),
     0,
   );
@@ -269,234 +349,302 @@ const addOnCount = cartAddOns.reduce(
     );
   }
 
-if (confirmedItems && showAddOns) {
-  return (
-    <SmartAddOns
-      primaryRestaurant={confirmedItems[0]?.restaurant ?? "The Saffron House"}
-      onBack={() => setShowAddOns(false)}
-      onConfirmAddOns={(addedItems) => {
-        setConfirmedItems((prev) => [...(prev ?? []), ...addedItems]);
-        setCartAddOns((current) => {
-          const next = [...current];
-          for (const added of addedItems) {
-            const idx = next.findIndex((item) => item.id === added.id);
-            if (idx >= 0) {
-              next[idx] = {
-                ...next[idx],
-                quantity: (next[idx].quantity ?? 1) + (added.quantity ?? 1),
-              };
-            } else {
-              next.push(added);
+  if (confirmedItems && showAddOns) {
+    return (
+      <SmartAddOns
+        primaryRestaurant={confirmedItems[0]?.restaurant ?? "The Saffron House"}
+        onBack={() => setShowAddOns(false)}
+        onConfirmAddOns={(addedItems) => {
+          setConfirmedItems((prev) => [...(prev ?? []), ...addedItems]);
+          setCartAddOns((current) => {
+            const next = [...current];
+            for (const added of addedItems) {
+              const idx = next.findIndex((item) => item.id === added.id);
+              if (idx >= 0) {
+                next[idx] = {
+                  ...next[idx],
+                  quantity: (next[idx].quantity ?? 1) + (added.quantity ?? 1),
+                };
+              } else {
+                next.push(added);
+              }
             }
-          }
-          return next;
-        });
-        setShowAddOns(false);
-      }}
-    />
-  );
-}
+            return next;
+          });
+          setShowAddOns(false);
+        }}
+      />
+    );
+  }
 
-if (confirmedItems) {
+  if (confirmedItems) {
+    return (
+      <OrderConfirmation
+        items={confirmedItems}
+        estimatedDelivery={confirmedEta}
+        onBack={() => {
+          setShowAddOns(false);
+          setConfirmedItems(null);
+        }}
+        onExploreAddOns={() => setShowAddOns(true)}
+        onSkipAndTrack={() => {
+          setShowAddOns(false);
+          setConfirmedItems(null);
+        }}
+      />
+    );
+  }
+
   return (
-    <OrderConfirmation
-      items={confirmedItems}
-      estimatedDelivery={confirmedEta}
-      onBack={() => {
-        setShowAddOns(false);
-        setConfirmedItems(null);
-      }}
-      onExploreAddOns={() => setShowAddOns(true)}
-      onSkipAndTrack={() => {
-        setShowAddOns(false);
-        setConfirmedItems(null);
-      }}
-    />
-  );
-}
+    <div className="min-h-screen bg-white text-[#02060C]">
+      {/* Swiggy Orange Hero Section */}
+      <div className="bg-[#FF5200] text-white">
+        {/* Top Navbar */}
+        <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+          <a href="#" className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-2xl font-black text-[#FF5200] shadow-xs">
+              S
+            </span>
+            <span className="text-2xl font-extrabold tracking-tight text-white">
+              Swiggy
+            </span>
+          </a>
 
-  return (
-    <main>
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="Swiggy home">
-          <span className="brand-mark">S</span>
-          <span className="brand-name">swiggy</span>
-        </a>
-        <button className="location" type="button">
-          <span className="location-pin">⌖</span>
-          <span>
-            <strong>Work</strong>
-            <small>Indiranagar, Bengaluru</small>
-          </span>
-          <span className="chevron">⌄</span>
-        </button>
-        <nav className="top-nav" aria-label="Main navigation">
-          <a href="#restaurants">Restaurants</a>
-          <a href="#offers">Offers <span className="nav-new">NEW</span></a>
-          <a href="#about">Help</a>
-        </nav>
-        <button
-          className="cart-button"
-          type="button"
-          onClick={() => setCartOpen(true)}
-          aria-label={`Open cart, ${cartCount} items`}
-        >
-          <CartIcon />
-          <span>Cart</span>
-          {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
-        </button>
-      </header>
-
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow"><span /> GOOD FOOD. GOOD MOOD.</div>
-          <h1>
-            Your next
-            <br />
-            <span>great meal</span>
-            <br />
-            is a tap away.
-          </h1>
-          <p>From your favourite comfort food to something new — find your kind of delicious.</p>
-          <label className="hero-search">
-            <SearchIcon />
-            <input
-              aria-label="Search dishes, restaurants, or cuisines"
-              placeholder="Dishes, restaurants, cuisines..."
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <span className="search-shortcut">↵</span>
-          </label>
-          <div className="hero-footnote">
-            <span className="live-dot" /> Delivering happiness in <strong>30 mins</strong>
-          </div>
-        </div>
-        <div className="hero-art" aria-label="A table filled with delicious food" role="img">
-          <div className="hero-orbit orbit-one" />
-          <div className="hero-orbit orbit-two" />
-          <div className="hero-photo">
-            <span className="photo-sticker sticker-top">MADE FOR<br />YOUR MOOD</span>
-            <span className="photo-sticker sticker-bottom">a little treat<br />goes a long way ✳</span>
-          </div>
-          <div className="floating-note">
-            <span className="note-icon">✦</span>
-            <span><strong>Good things</strong><small>are on the menu</small></span>
-          </div>
-          <span className="hero-sparkle sparkle-one">✳</span>
-          <span className="hero-sparkle sparkle-two">✦</span>
-        </div>
-        <div className="hero-bottom-line">
-          <span>01 — MADE FOR YOUR CRAVINGS</span>
-          <span>SCROLL TO EXPLORE <span className="down-arrow">↓</span></span>
-        </div>
-      </section>
-
-      <section className="content-section categories-section">
-        <div className="section-heading">
-          <div>
-            <span className="section-kicker">A LITTLE BIT OF EVERYTHING</span>
-            <h2>What are you <em>craving?</em></h2>
-          </div>
-          <button
-            className="text-button"
-            type="button"
-            onClick={() => setCategory("All")}
-          >
-            View all <span>↗</span>
-          </button>
-        </div>
-        <div className="category-list">
-          {cuisines.map((cuisine, index) => (
-            <button
-              className={`category-item ${category === cuisine.name ? "selected" : ""}`}
-              key={cuisine.name}
-              type="button"
-              onClick={() => setCategory(category === cuisine.name ? "All" : cuisine.name)}
+          <nav className="hidden items-center gap-7 text-sm font-bold text-white md:flex">
+            <a href="#restaurants" className="hover:opacity-90">
+              Swiggy Corporate
+            </a>
+            <a href="#instamart" className="hover:opacity-90">
+              Partner with us
+            </a>
+            <a
+              href="#about"
+              className="rounded-xl border border-white/80 px-4 py-2 text-sm font-bold transition hover:bg-white/10"
             >
-              <span className={`category-visual category-color-${index}`}>
-                <span>{cuisine.icon}</span>
-              </span>
-              <span>{cuisine.name}</span>
+              Get the App ↗
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              style={{ backgroundColor: "#02060C", color: "#FFFFFF" }}
+              className="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold shadow-xs transition hover:opacity-90"
+            >
+              <span>Cart</span>
+              {cartCount > 0 && (
+                <span className="rounded-full bg-[#FF5200] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  {cartCount}
+                </span>
+              )}
             </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="offer-band" id="offers">
-        <div className="offer-content">
-          <span className="offer-kicker">A LITTLE EXTRA JOY</span>
-          <h2>Good food.<br /><em>Better plans.</em></h2>
-          <p>Delicious deals for whatever kind of day you’re having.</p>
-          <a href="#restaurants">See what’s cooking <span>↗</span></a>
-        </div>
-        <div className="offer-art" aria-hidden="true">
-          <div className="offer-sun" />
-          <div className="offer-food offer-food-main" />
-          <div className="offer-food offer-food-small" />
-          <span className="offer-badge">A GOOD<br />DEAL ✳</span>
-          <span className="offer-doodle">✳</span>
-        </div>
-        <div className="offer-side-label">THE GOOD STUFF · EST. EVERY DAY</div>
-      </section>
-
-      <section className="content-section restaurant-section" id="restaurants">
-        <div className="section-heading restaurant-heading">
-          <div>
-            <span className="section-kicker">PICKED FOR YOU · IN INDIRANAGAR</span>
-            <h2>Local <em>favourites.</em></h2>
           </div>
-          <span className="results-note">{visibleRestaurants.length} delicious options</span>
+        </header>
+
+        {/* Location + Search Bar Row */}
+        <div className="mx-auto max-w-4xl px-4 pt-3 pb-7 sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-[#3D4152] shadow-sm sm:w-64">
+              <span className="text-[#FF5200]">📍</span>
+              <span className="truncate">Indiranagar, Bengaluru</span>
+              <span className="ml-auto text-xs text-[#686B78]">⌄</span>
+            </div>
+
+            <label className="flex flex-1 items-center gap-2 rounded-2xl bg-white px-4 py-3.5 shadow-sm">
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search for restaurant, item or more"
+                className="w-full border-0 bg-transparent text-sm font-medium text-[#02060C] outline-none placeholder:text-[#686B78]"
+              />
+              <span className="text-[#686B78]">🔍</span>
+            </label>
+          </div>
+
+          {/* Two Big White Promo Cards: FOOD DELIVERY & INSTAMART */}
+          <div className="mt-7 grid grid-cols-1 gap-5 pb-4 md:grid-cols-2">
+            <div className="relative flex min-h-52 flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md">
+              <div className="relative z-10 max-w-[60%]">
+                <h2 className="text-2xl font-black tracking-tight text-[#3D4152]">
+                  FOOD DELIVERY
+                </h2>
+                <p className="mt-0.5 text-sm font-bold text-[#686B78]">
+                  FROM RESTAURANTS
+                </p>
+                <span className="mt-3 inline-block rounded-full bg-[#FFF0E6] px-3 py-1 text-xs font-extrabold text-[#FF5200]">
+                  UPTO 60% OFF
+                </span>
+              </div>
+              <a
+                href="#restaurants"
+                style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                className="relative z-10 mt-6 inline-flex w-fit items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold transition hover:opacity-90"
+              >
+                Explore <span>→</span>
+              </a>
+              <img
+                src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=500&q=80"
+                alt="Food delivery"
+                className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-40 rounded-full object-cover shadow-lg"
+              />
+            </div>
+
+            <div className="relative flex min-h-52 flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md">
+              <div className="relative z-10 max-w-[60%]">
+                <h2 className="text-2xl font-black tracking-tight text-[#3D4152]">
+                  INSTAMART
+                </h2>
+                <p className="mt-0.5 text-sm font-bold text-[#686B78]">
+                  INSTANT GROCERY
+                </p>
+                <span className="mt-3 inline-block rounded-full bg-[#FFF0E6] px-3 py-1 text-xs font-extrabold text-[#FF5200]">
+                  UPTO 60% OFF
+                </span>
+              </div>
+              <a
+                href="#instamart"
+                style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                className="relative z-10 mt-6 inline-flex w-fit items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold transition hover:opacity-90"
+              >
+                Explore <span>→</span>
+              </a>
+              <img
+                src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=500&q=80"
+                alt="Instamart groceries"
+                className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-40 rounded-full object-cover shadow-lg"
+              />
+            </div>
+          </div>
         </div>
-        <div className="filter-row">
-          <button
-            type="button"
-            className={`filter-chip ${category === "All" ? "filter-active" : ""}`}
-            onClick={() => setCategory("All")}
-          >
-            <span className="filter-icon">☷</span> All restaurants
-          </button>
-          {filters.map((filter) => (
+      </div>
+
+      {/* "What's on your mind?" Category Grid */}
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="mb-6 flex items-center justify-between">
+          <h2 className="text-xl font-extrabold tracking-tight text-[#02060C] sm:text-2xl">
+            What&apos;s on your mind?
+          </h2>
+          {category !== "All" && (
             <button
               type="button"
-              className={`filter-chip ${activeFilters.includes(filter) ? "filter-active" : ""}`}
-              key={filter}
-              onClick={() => toggleFilter(filter)}
+              onClick={() => setCategory("All")}
+              style={{ color: "#FF5200" }}
+              className="cursor-pointer text-xs font-extrabold"
             >
-              {filter === "Rating 4.5+" ? "★ " : filter === "Under ₹300" ? "₹ " : "◷ "}
-              {filter}
-            </button>
-          ))}
-          {(category !== "All" || activeFilters.length > 0 || query) && (
-            <button
-              type="button"
-              className="clear-filter"
-              onClick={() => {
-                setCategory("All");
-                setActiveFilters([]);
-                setQuery("");
-              }}
-            >
-              Clear all
+              Show all
             </button>
           )}
         </div>
 
-        {visibleRestaurants.length > 0 ? (
-          <div className="restaurant-grid">
-            {visibleRestaurants.map((restaurant, index) => (
-              <article className="restaurant-card" key={restaurant.id}>
+        <div className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-5 lg:grid-cols-7">
+          {mindCategories.map((item) => {
+            const isSelected = category === item.filter;
+            return (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() =>
+                  setCategory(isSelected ? "All" : item.filter)
+                }
+                className="group flex cursor-pointer flex-col items-center text-center"
+              >
                 <div
-                  className="restaurant-image"
-                  style={{ backgroundImage: `url("${restaurant.image}")` }}
-                  role="img"
-                  aria-label={`${restaurant.cuisines[0]} from ${restaurant.name}`}
+                  className={`h-24 w-24 overflow-hidden rounded-full border-4 p-1 transition group-hover:scale-105 ${
+                    isSelected
+                      ? "border-[#FF5200] bg-[#FFF0E6]"
+                      : "border-[#F1F2F6] bg-[#F8F8FA]"
+                  }`}
                 >
-                  <span className="restaurant-tag">{restaurant.tag}</span>
-                  <span className="offer-ribbon">{restaurant.offer}</span>
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                </div>
+                <span
+                  className={`mt-2 text-xs font-bold ${
+                    isSelected ? "text-[#FF5200]" : "text-[#3D4152]"
+                  }`}
+                >
+                  {item.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Shop groceries on Instamart */}
+      <InstamartSection />
+
+      {/* Discover Best Restaurants (Swiggy Cards + ADD+) */}
+      <section id="restaurants" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-extrabold tracking-tight text-[#02060C] sm:text-2xl">
+              Discover best restaurants
+            </h2>
+            <p className="mt-1 text-xs font-medium text-[#686B78]">
+              {visibleRestaurants.length} restaurants delivering to Indiranagar
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCategory("All")}
+              style={
+                category === "All"
+                  ? { backgroundColor: "#02060C", color: "#FFFFFF" }
+                  : { backgroundColor: "#FFFFFF", color: "#3D4152" }
+              }
+              className="cursor-pointer rounded-full border border-[#E2E2E7] px-3.5 py-1.5 text-xs font-bold transition"
+            >
+              All
+            </button>
+            {filters.map((filter) => {
+              const active = activeFilters.includes(filter);
+              return (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => toggleFilter(filter)}
+                  style={
+                    active
+                      ? { backgroundColor: "#FFF0E6", color: "#FF5200" }
+                      : { backgroundColor: "#FFFFFF", color: "#3D4152" }
+                  }
+                  className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                    active ? "border-[#FF5200]" : "border-[#E2E2E7]"
+                  }`}
+                >
+                  {filter}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {visibleRestaurants.length > 0 ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {visibleRestaurants.map((restaurant) => (
+              <article
+                key={restaurant.id}
+                className="overflow-hidden rounded-2xl border border-[#EAECEF] bg-white shadow-xs transition hover:-translate-y-1 hover:shadow-md"
+              >
+                {/* Photo with bottom gradient + name + rating */}
+                <div className="relative h-44 w-full overflow-hidden">
+                  <img
+                    src={restaurant.image}
+                    alt={restaurant.name}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+
                   <button
                     type="button"
-                    className={`favorite-button ${favorites.includes(restaurant.id) ? "is-favorite" : ""}`}
                     onClick={() =>
                       setFavorites((current) =>
                         current.includes(restaurant.id)
@@ -504,42 +652,81 @@ if (confirmedItems) {
                           : [...current, restaurant.id],
                       )
                     }
-                    aria-label={`${favorites.includes(restaurant.id) ? "Remove" : "Add"} ${restaurant.name} ${favorites.includes(restaurant.id) ? "from" : "to"} favourites`}
+                    className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/90 text-sm shadow-xs"
+                    style={{
+                      color: favorites.includes(restaurant.id)
+                        ? "#E43B4F"
+                        : "#3D4152",
+                    }}
+                    aria-label={`Favourite ${restaurant.name}`}
                   >
                     {favorites.includes(restaurant.id) ? "♥" : "♡"}
                   </button>
+
+                  <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+                    <h3 className="truncate text-base font-extrabold text-white">
+                      {restaurant.name}
+                    </h3>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#1BA672] px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                      ★ {restaurant.rating}
+                    </span>
+                  </div>
                 </div>
-                <div className="restaurant-info">
-                  <div className="restaurant-title-row">
-                    <h3>{restaurant.name}</h3>
-                    <span className="rating"><span>★</span> {restaurant.rating}</span>
+
+                {/* Card Body */}
+                <div className="p-3.5">
+                  <div className="flex items-center justify-between text-xs text-[#686B78]">
+                    <span className="truncate">
+                      {restaurant.cuisines.join(" • ")}
+                    </span>
+                    <span className="shrink-0 font-semibold text-[#3D4152]">
+                      ₹{restaurant.cost} for two
+                    </span>
                   </div>
-                  <p>{restaurant.cuisines.join(", ")}</p>
-                  <div className="restaurant-meta">
-                    <span>◷ &nbsp;{restaurant.time}</span>
-                    <span>₹{restaurant.cost} for two</span>
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-[#686B78]">
+                    <span className="truncate">{restaurant.location}</span>
+                    <span className="shrink-0">{restaurant.distance}</span>
                   </div>
-                  <div className="card-bottom">
-                    <span className="card-pick">A GOOD PICK <span>✳</span></span>
+
+                  {/* Swiggy Emerald Offer Pill */}
+                  <div className="mt-3 rounded-lg bg-[#1BA672] px-2.5 py-1.5 text-[11px] font-bold text-white">
+                    {restaurant.offer}
+                  </div>
+
+                  {/* Soft Mint Bank Offer Pill */}
+                  <div className="mt-2 rounded-lg bg-[#E6F8F1] px-2.5 py-1.5 text-[11px] font-bold text-[#138A5B]">
+                    Up to 10% off with bank offers
+                  </div>
+
+                  {/* Delivery time + ADD+ button */}
+                  <div className="mt-3 flex items-center justify-between border-t border-dashed border-[#E5E7EB] pt-3">
+                    <span className="text-xs font-semibold text-[#686B78]">
+                      ⏱ {restaurant.time}
+                    </span>
                     <button
-                      className={`add-button ${cart[restaurant.id] ? "added" : ""}`}
                       type="button"
                       onClick={() => addToCart(restaurant.id)}
-                      aria-label={`Add ${restaurant.name} to cart`}
+                      style={
+                        cart[restaurant.id]
+                          ? { backgroundColor: "#1BA672", color: "#FFFFFF" }
+                          : { backgroundColor: "#FFFFFF", color: "#1BA672" }
+                      }
+                      className="cursor-pointer rounded-xl border border-[#1BA672] px-4 py-1.5 text-xs font-extrabold transition hover:opacity-90"
                     >
-                      {cart[restaurant.id] ? `ADDED ${cart[restaurant.id]} ✓` : "ADD +"}
+                      {cart[restaurant.id]
+                        ? `ADDED ${cart[restaurant.id]} ✓`
+                        : "ADD +"}
                     </button>
                   </div>
                 </div>
-                <span className="card-index">0{index + 1}</span>
               </article>
             ))}
           </div>
         ) : (
-          <div className="empty-state">
-            <span>🍽️</span>
-            <h3>No bites found just yet.</h3>
-            <p>Try a different search or clear the filters to see all the good stuff.</p>
+          <div className="rounded-2xl border border-[#EAECEF] bg-[#F8F8FA] py-12 text-center">
+            <p className="text-base font-bold text-[#02060C]">
+              No restaurants match your search
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -547,19 +734,19 @@ if (confirmedItems) {
                 setActiveFilters([]);
                 setQuery("");
               }}
+              style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+              className="mt-3 cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold"
             >
-              Show me everything
+              Reset filters
             </button>
           </div>
         )}
       </section>
 
-      <footer id="about">
-        <a className="footer-brand" href="#">swiggy<span>✳</span></a>
-        <p>Made for hungry hearts, everywhere.</p>
-        <span className="footer-note">© 2026 · GOOD FOOD CLUB</span>
-      </footer>
+      {/* App Banner + Cities + Swiggy Footer */}
+      <SwiggyBottomSections />
 
+      {/* Cart Drawer (keeps your existing cart + Smart Add-Ons) */}
       {cartOpen && (
         <div className="drawer-backdrop" onClick={() => setCartOpen(false)}>
           <aside
@@ -570,7 +757,9 @@ if (confirmedItems) {
             <div className="drawer-heading">
               <div>
                 <span className="section-kicker">YOUR GOOD STUFF</span>
-                <h2>Your <em>cart.</em></h2>
+                <h2>
+                  Your <em>cart.</em>
+                </h2>
               </div>
               <button
                 type="button"
@@ -586,35 +775,66 @@ if (confirmedItems) {
                 <div className="cart-items">
                   {cartItems.map((item) => (
                     <div className="cart-item" key={item.id}>
-                      <div className="cart-item-photo" style={{ backgroundImage: `url("${item.image}")` }} />
+                      <div
+                        className="cart-item-photo"
+                        style={{ backgroundImage: `url("${item.image}")` }}
+                      />
                       <div className="cart-item-info">
                         <strong>{item.name}</strong>
-                        <span>₹{item.cost} · {item.cuisines[0]}</span>
+                        <span>
+                          ₹{item.cost} · {item.cuisines[0]}
+                        </span>
                       </div>
                       <div className="quantity-control">
-                        <button type="button" onClick={() => changeQuantity(item.id, -1)} aria-label={`Remove one ${item.name}`}>−</button>
+                        <button
+                          type="button"
+                          onClick={() => changeQuantity(item.id, -1)}
+                        >
+                          −
+                        </button>
                         <span>{cart[item.id]}</span>
-                        <button type="button" onClick={() => changeQuantity(item.id, 1)} aria-label={`Add one ${item.name}`}>+</button>
+                        <button
+                          type="button"
+                          onClick={() => changeQuantity(item.id, 1)}
+                        >
+                          +
+                        </button>
                       </div>
                     </div>
                   ))}
                   {cartAddOns.map((item) => (
                     <div className="cart-item" key={item.id}>
-                      <div className="cart-item-photo" style={{ backgroundImage: `url("${item.image}")` }} />
+                      <div
+                        className="cart-item-photo"
+                        style={{ backgroundImage: `url("${item.image}")` }}
+                      />
                       <div className="cart-item-info">
                         <strong>{item.name}</strong>
-                        <span>₹{item.price} · {item.restaurant} · Smart Add-On</span>
+                        <span>
+                          ₹{item.price} · {item.restaurant} · Smart Add-On
+                        </span>
                       </div>
                       <div className="quantity-control">
-                        <button type="button" onClick={() => changeAddOnQuantity(item.id, -1)} aria-label={`Remove one ${item.name}`}>−</button>
+                        <button
+                          type="button"
+                          onClick={() => changeAddOnQuantity(item.id, -1)}
+                        >
+                          −
+                        </button>
                         <span>{item.quantity ?? 1}</span>
-                        <button type="button" onClick={() => changeAddOnQuantity(item.id, 1)} aria-label={`Add one ${item.name}`}>+</button>
+                        <button
+                          type="button"
+                          onClick={() => changeAddOnQuantity(item.id, 1)}
+                        >
+                          +
+                        </button>
                       </div>
                     </div>
                   ))}
                 </div>
                 <div className="cart-total">
-                  <span>Subtotal</span><strong>₹{cartTotal}</strong>
+                  <span>Subtotal</span>
+                  <strong>₹{cartTotal}</strong>
                 </div>
                 <button
                   className="checkout-button"
@@ -622,7 +842,10 @@ if (confirmedItems) {
                   onClick={() => {
                     setCartOpen(false);
                     setConfirmedEta(
-                      (cartItems[0]?.time ?? "30–35 min").replace("min", "minutes"),
+                      (cartItems[0]?.time ?? "30–35 min").replace(
+                        "min",
+                        "minutes",
+                      ),
                     );
                     setConfirmedItems([
                       ...cartItems.map((item) => ({
@@ -641,24 +864,37 @@ if (confirmedItems) {
                 >
                   Continue to checkout <span>₹{cartTotal} ↗</span>
                 </button>
-                <p className="checkout-note">Delivery and taxes calculated at checkout.</p>
+                <p className="checkout-note">
+                  Delivery and taxes calculated at checkout.
+                </p>
               </>
             ) : (
               <div className="cart-empty">
                 <span>🛍️</span>
                 <h3>Your cart’s feeling lonely.</h3>
                 <p>Add a favourite and make its day.</p>
-                <button type="button" onClick={() => setCartOpen(false)}>Explore the menu</button>
+                <button type="button" onClick={() => setCartOpen(false)}>
+                  Explore the menu
+                </button>
               </div>
             )}
           </aside>
         </div>
       )}
+
       {cartCount > 0 && !cartOpen && (
-        <button className="floating-cart" type="button" onClick={() => setCartOpen(true)}>
-          <CartIcon /> <span>{cartCount} {cartCount === 1 ? "item" : "items"} added</span> <strong>View cart ↗</strong>
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
+          className="fixed right-5 bottom-5 z-30 flex cursor-pointer items-center gap-3 rounded-2xl px-5 py-3 text-xs font-extrabold shadow-lg transition hover:opacity-95"
+        >
+          <span>
+            {cartCount} {cartCount === 1 ? "item" : "items"} · ₹{cartTotal}
+          </span>
+          <span>View Cart →</span>
         </button>
       )}
-    </main>
+    </div>
   );
 }

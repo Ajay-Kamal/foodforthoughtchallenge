@@ -12,7 +12,7 @@
 @theme inline {
   --color-background: var(--paper);
   --color-foreground: var(--ink);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-swiggy), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -26,9 +26,11 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: #02060c;
+  font-family: var(--font-swiggy), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button,
@@ -524,10 +526,10 @@ a {
 .section-heading h2,
 .drawer-heading h2 {
   margin: 10px 0 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: clamp(31px, 3.5vw, 43px);
-  font-weight: 500;
-  letter-spacing: -0.055em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .section-heading h2 em,
@@ -1036,39 +1038,6 @@ a {
   cursor: pointer;
 }
 
-footer {
-  min-height: 119px;
-  padding: 25px max(calc((100vw - 1188px) / 2), 6.1vw);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
-  background: #f7f2e9;
-}
-
-.footer-brand {
-  font-size: 20px;
-}
-
-.footer-brand span {
-  margin-left: 5px;
-  color: var(--orange);
-  font-size: 15px;
-}
-
-footer p {
-  color: #8d8376;
-  font-family: Georgia, serif;
-  font-size: 12px;
-  font-style: italic;
-}
-
-.footer-note {
-  color: #a69b8a;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
 
 .drawer-backdrop {
   position: fixed;
@@ -1148,8 +1117,9 @@ footer p {
 
 .cart-item-info strong {
   overflow: hidden;
-  font-family: Georgia, serif;
+  font-family: inherit;
   font-size: 13px;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1582,23 +1552,7 @@ footer p {
     min-height: 34px;
   }
 
-  footer {
-    min-height: 132px;
-    padding: 24px 6vw;
-    flex-wrap: wrap;
-    gap: 3px 14px;
-  }
-
-  footer p {
-    order: 3;
-    width: 100%;
-    margin: 0;
-    font-size: 11px;
-  }
-
-  .footer-note {
-    font-size: 7px;
-  }
+  
 
   .cart-drawer {
     padding: 28px 21px;
