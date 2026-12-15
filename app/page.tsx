@@ -434,9 +434,31 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white text-[#02060C] pb-20">
       {/* Swiggy Orange Hero Section */}
-      <div className="bg-[#FF5200] text-white">
+      <div className="relative overflow-hidden bg-[#FF5200] text-white">
+        {/* Left Decorative Veggies / Grocery Visual (Desktop) */}
+        <div className="pointer-events-none absolute -left-20 top-24 hidden select-none lg:block">
+          <div className="relative h-72 w-72 -rotate-12 overflow-hidden rounded-[44px] border-8 border-white/15 shadow-2xl">
+            <img
+              src="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=85"
+              alt=""
+              className="h-full w-full object-cover"
+            />
+          </div>
+        </div>
+
+        {/* Right Decorative Platter / Sushi Visual (Desktop) */}
+        <div className="pointer-events-none absolute -right-20 top-20 hidden select-none lg:block">
+          <div className="relative h-72 w-72 rotate-12 overflow-hidden rounded-[44px] border-8 border-white/15 shadow-2xl">
+            <img
+              src="https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=600&q=85"
+              alt=""
+              className="h-full w-full object-cover"
+            />
+          </div>
+        </div>
+
         {/* Top Navbar */}
-        <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+        <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
           <a href="#" className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-2xl font-black text-[#FF5200] shadow-xs">
               S
@@ -484,16 +506,39 @@ export default function Home() {
           </div>
         </header>
 
-        {/* Location + Search Bar Row */}
-        <div className="mx-auto max-w-6xl px-4 pt-3 pb-7 sm:px-6">
-          <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row">
-            <div className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-[#3D4152] shadow-sm sm:w-64">
-              <span className="text-[#FF5200]">📍</span>
+        {/* Centered Hero Headline + Search + 3 Iconic White Cards */}
+        <div className="relative z-10 mx-auto max-w-5xl px-4 pt-6 pb-12 sm:px-6">
+          {/* Big Bold Headline */}
+          <h1 className="mx-auto max-w-2xl text-center text-[30px] font-black leading-[1.18] tracking-tight text-white sm:text-[42px]">
+            Order food &amp; groceries. Discover
+            <br className="hidden sm:block" /> best restaurants. Swiggy it!
+          </h1>
+
+          {/* Location + Search Bar Row */}
+          <div className="mx-auto mt-7 flex max-w-3xl flex-col gap-3 sm:flex-row">
+            <div className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-[#3D4152] shadow-md sm:w-64">
+              <svg
+                className="h-5 w-5 shrink-0"
+                viewBox="0 0 24 24"
+                fill="#FF5200"
+              >
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
+              </svg>
               <span className="truncate">Indiranagar, Bengaluru</span>
-              <span className="ml-auto text-xs text-[#686B78]">⌄</span>
+              <svg
+                className="ml-auto h-4 w-4 shrink-0 text-[#3D4152]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
             </div>
 
-            <label className="flex flex-1 items-center gap-2 rounded-2xl bg-white px-4 py-3.5 shadow-sm">
+            <label className="flex flex-1 items-center gap-2 rounded-2xl bg-white px-4 py-3.5 shadow-md">
               <input
                 type="text"
                 value={query}
@@ -501,70 +546,130 @@ export default function Home() {
                 placeholder="Search for restaurant, item or more"
                 className="w-full border-0 bg-transparent text-sm font-medium text-[#02060C] outline-none placeholder:text-[#686B78]"
               />
-              <span className="text-[#686B78]">🔍</span>
+              <svg
+                className="h-5 w-5 shrink-0 text-[#686B78]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
             </label>
           </div>
 
-          {/* Three Proportionate White Promo Cards: FOOD DELIVERY, INSTAMART & CAMPUS MESS */}
-          <div className="mt-7 grid grid-cols-1 gap-5 pb-4 md:grid-cols-3">
-            {/* Card 1: Food Delivery */}
-            <div className="relative flex min-h-56 flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md transition hover:-translate-y-0.5">
-              <div className="relative z-10 max-w-[68%]">
-                <h2 className="text-xl font-black tracking-tight text-[#3D4152] lg:text-2xl">
+          {/* 3 Proportionate Swiggy-Style Cards */}
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {/* Card 1: FOOD DELIVERY */}
+            <a
+              href="#restaurants"
+              className="group relative flex min-h-[268px] flex-col justify-between overflow-hidden rounded-[30px] bg-white p-6 text-[#02060C] shadow-[0_14px_34px_rgba(2,6,12,0.16)] transition hover:-translate-y-1"
+            >
+              <div className="relative z-10">
+                <h2 className="text-[24px] font-black leading-tight tracking-tight text-[#3D4152]">
                   FOOD DELIVERY
                 </h2>
-                <p className="mt-0.5 text-xs font-bold text-[#686B78] lg:text-sm">
+                <p className="mt-1 text-[14px] font-bold tracking-wide text-[#7E808C]">
                   FROM RESTAURANTS
                 </p>
-                <span className="mt-3 inline-block rounded-full bg-[#FFF0E6] px-3 py-1 text-xs font-extrabold text-[#FF5200]">
+                <span
+                  className="mt-3 inline-block rounded-full px-3.5 py-1 text-[12px] font-extrabold tracking-wide"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, #FFEFE6 0%, rgba(255,239,230,0.15) 100%)",
+                    color: "#FF5200",
+                  }}
+                >
                   UPTO 60% OFF
                 </span>
               </div>
-              <a
-                href="#restaurants"
+
+              <span
+                className="relative z-10 mt-6 flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition group-hover:translate-x-0.5"
                 style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
-                className="relative z-10 mt-6 inline-flex w-fit items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold transition hover:opacity-90"
+                aria-label="Explore Food Delivery"
               >
-                Explore <span>→</span>
-              </a>
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </span>
+
               <img
                 src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=500&q=80"
                 alt="Food delivery"
-                className="pointer-events-none absolute -right-5 -bottom-5 h-36 w-36 rounded-full object-cover shadow-lg lg:h-40 lg:w-40"
+                className="pointer-events-none absolute -right-4 -bottom-4 h-36 w-36 rounded-full object-cover shadow-lg sm:h-40 sm:w-40"
               />
-            </div>
+            </a>
 
-            {/* Card 2: Instamart */}
-            <div className="relative flex min-h-56 flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md transition hover:-translate-y-0.5">
-              <div className="relative z-10 max-w-[68%]">
-                <h2 className="text-xl font-black tracking-tight text-[#3D4152] lg:text-2xl">
+            {/* Card 2: INSTAMART */}
+            <a
+              href="#instamart"
+              className="group relative flex min-h-[268px] flex-col justify-between overflow-hidden rounded-[30px] bg-white p-6 text-[#02060C] shadow-[0_14px_34px_rgba(2,6,12,0.16)] transition hover:-translate-y-1"
+            >
+              <div className="relative z-10">
+                <h2 className="text-[24px] font-black leading-tight tracking-tight text-[#3D4152]">
                   INSTAMART
                 </h2>
-                <p className="mt-0.5 text-xs font-bold text-[#686B78] lg:text-sm">
+                <p className="mt-1 text-[14px] font-bold tracking-wide text-[#7E808C]">
                   INSTANT GROCERY
                 </p>
-                <span className="mt-3 inline-block rounded-full bg-[#FFF0E6] px-3 py-1 text-xs font-extrabold text-[#FF5200]">
+                <span
+                  className="mt-3 inline-block rounded-full px-3.5 py-1 text-[12px] font-extrabold tracking-wide"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, #FFEFE6 0%, rgba(255,239,230,0.15) 100%)",
+                    color: "#FF5200",
+                  }}
+                >
                   UPTO 60% OFF
                 </span>
               </div>
-              <a
-                href="#instamart"
+
+              <span
+                className="relative z-10 mt-6 flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition group-hover:translate-x-0.5"
                 style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
-                className="relative z-10 mt-6 inline-flex w-fit items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold transition hover:opacity-90"
+                aria-label="Explore Instamart"
               >
-                Explore <span>→</span>
-              </a>
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </span>
+
               <img
                 src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=500&q=80"
                 alt="Instamart groceries"
-                className="pointer-events-none absolute -right-5 -bottom-5 h-36 w-36 rounded-full object-cover shadow-lg lg:h-40 lg:w-40"
+                className="pointer-events-none absolute -right-4 -bottom-4 h-36 w-36 rounded-full object-cover shadow-lg sm:h-40 sm:w-40"
               />
-            </div>
+            </a>
 
-            {/* Card 3: Campus Mess (NEW) */}
+            {/* Card 3: MESS (NEW) */}
             <div
+              role="button"
+              tabIndex={0}
               onClick={() => setMessOpen(true)}
-              className="relative flex min-h-56 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md transition hover:-translate-y-0.5"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") setMessOpen(true);
+              }}
+              className="group relative flex min-h-[268px] cursor-pointer flex-col justify-between overflow-hidden rounded-[30px] bg-white p-6 text-[#02060C] shadow-[0_14px_34px_rgba(2,6,12,0.16)] transition hover:-translate-y-1"
             >
               <span
                 className="absolute top-4 right-4 z-20 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider leading-none shadow-xs"
@@ -573,32 +678,47 @@ export default function Home() {
                 NEW
               </span>
 
-              <div className="relative z-10 max-w-[70%]">
-                <h2 className="text-xl font-black tracking-tight text-[#3D4152] lg:text-2xl">
-                  CAMPUS MESS
+              <div className="relative z-10 pr-12">
+                <h2 className="text-[24px] font-black leading-tight tracking-tight text-[#3D4152]">
+                  MESS
                 </h2>
-                <p className="mt-0.5 text-xs font-bold text-[#686B78] lg:text-sm">
+                <p className="mt-1 text-[14px] font-bold tracking-wide text-[#7E808C]">
                   AFFORDABLE MEAL PLANS
                 </p>
-                <span className="mt-3 inline-block rounded-full bg-[#FFF0E6] px-3 py-1 text-xs font-extrabold text-[#FF5200]">
+                <span
+                  className="mt-3 inline-block rounded-full px-3.5 py-1 text-[12px] font-extrabold tracking-wide"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, #FFEFE6 0%, rgba(255,239,230,0.15) 100%)",
+                    color: "#FF5200",
+                  }}
+                >
                   FOR STUDENTS
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMessOpen(true);
-                }}
+
+              <span
+                className="relative z-10 mt-6 flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition group-hover:translate-x-0.5"
                 style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
-                className="relative z-10 mt-6 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold transition hover:opacity-90"
+                aria-label="Explore MESS"
               >
-                Explore <span>→</span>
-              </button>
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </span>
+
               <img
                 src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=500&q=80"
-                alt="Campus Mess Thali"
-                className="pointer-events-none absolute -right-5 -bottom-5 h-36 w-36 rounded-full object-cover shadow-lg lg:h-40 lg:w-40"
+                alt="MESS Thali"
+                className="pointer-events-none absolute -right-4 -bottom-4 h-36 w-36 rounded-full object-cover shadow-lg sm:h-40 sm:w-40"
               />
             </div>
           </div>
