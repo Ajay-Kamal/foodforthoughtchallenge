@@ -70,7 +70,13 @@ interface MealSection {
   bgColor: string;
   borderColor: string;
   titleColor: string;
+  windowLabel: string;
   meals: MessMeal[];
+}
+
+interface DayMealPlan {
+  enabled: boolean;
+  meals: Record<MealSlot, string>; // meal ID per slot
 }
 
 interface SmartMessPageProps {
@@ -88,6 +94,7 @@ const MEAL_SECTIONS: MealSection[] = [
     bgColor: "#FFF6EC",
     borderColor: "#FCE5CC",
     titleColor: "#8C3B00",
+    windowLabel: "7:00 AM – 10:00 AM",
     meals: [
       {
         id: "mess-idli-sambar",
@@ -113,7 +120,7 @@ const MEAL_SECTIONS: MealSection[] = [
       },
       {
         id: "mess-poha",
-        name: "Poha",
+        name: "Poha & Sev",
         restaurant: "Morning Bell Mess",
         subtitle: "Mess special",
         price: 49,
@@ -126,8 +133,52 @@ const MEAL_SECTIONS: MealSection[] = [
         id: "mess-upma",
         name: "Upma",
         restaurant: "Morning Bell Mess",
-        subtitle: "Student favourite",
+        subtitle: "Light & healthy",
         price: 49,
+        isVeg: true,
+        slot: "Breakfast",
+        image:
+          "https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-aloo-paratha",
+        name: "Aloo Paratha & Curd",
+        restaurant: "Punjab Campus Tiffins",
+        subtitle: "Filling morning pick",
+        price: 65,
+        isVeg: true,
+        slot: "Breakfast",
+        image:
+          "https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-puri-bhaji",
+        name: "Puri Bhaji",
+        restaurant: "Annapurna Mess Express",
+        subtitle: "Weekend classic",
+        price: 69,
+        isVeg: true,
+        slot: "Breakfast",
+        image:
+          "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-bread-omelette",
+        name: "Bread Omelette",
+        restaurant: "Campus Protein Kitchen",
+        subtitle: "High protein",
+        price: 59,
+        isVeg: false,
+        slot: "Breakfast",
+        image:
+          "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-chole-bhature",
+        name: "Mini Chole Bhature",
+        restaurant: "Punjab Campus Tiffins",
+        subtitle: "Student popular",
+        price: 79,
         isVeg: true,
         slot: "Breakfast",
         image:
@@ -142,6 +193,7 @@ const MEAL_SECTIONS: MealSection[] = [
     bgColor: "#FFF2EB",
     borderColor: "#FCDCCB",
     titleColor: "#8C2D00",
+    windowLabel: "12:00 PM – 3:00 PM",
     meals: [
       {
         id: "mess-veg-thali",
@@ -156,7 +208,7 @@ const MEAL_SECTIONS: MealSection[] = [
       },
       {
         id: "mess-dal-rice",
-        name: "Dal Rice",
+        name: "Dal Tadka & Rice",
         restaurant: "Annapurna Mess Express",
         subtitle: "Student favourite",
         price: 79,
@@ -167,9 +219,9 @@ const MEAL_SECTIONS: MealSection[] = [
       },
       {
         id: "mess-rajma-rice",
-        name: "Rajma Rice",
+        name: "Rajma Chawal",
         restaurant: "Punjab Campus Tiffins",
-        subtitle: "Student favourite",
+        subtitle: "Comfort classic",
         price: 79,
         isVeg: true,
         slot: "Lunch",
@@ -178,65 +230,154 @@ const MEAL_SECTIONS: MealSection[] = [
       },
       {
         id: "mess-chole-rice",
-        name: "Chole Rice",
+        name: "Chole Chawal",
         restaurant: "Punjab Campus Tiffins",
         subtitle: "Student favourite",
-        price: 99,
+        price: 89,
         isVeg: true,
         slot: "Lunch",
         image:
           "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-kadhi-chawal",
+        name: "Kadhi Pakora & Rice",
+        restaurant: "Homestyle Tiffins",
+        subtitle: "Homestyle lunch",
+        price: 75,
+        isVeg: true,
+        slot: "Lunch",
+        image:
+          "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-paneer-thali",
+        name: "Paneer Butter Masala Thali",
+        restaurant: "Campus Kitchen Partner",
+        subtitle: "Chef special",
+        price: 119,
+        isVeg: true,
+        slot: "Lunch",
+        image:
+          "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-chicken-curry-rice",
+        name: "Chicken Curry & Rice",
+        restaurant: "The Saffron Mess",
+        subtitle: "High protein",
+        price: 119,
+        isVeg: false,
+        slot: "Lunch",
+        image:
+          "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-curd-rice",
+        name: "Curd Rice & Pickle",
+        restaurant: "Udupi Hostel Express",
+        subtitle: "Light & cooling",
+        price: 65,
+        isVeg: true,
+        slot: "Lunch",
+        image:
+          "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=320&q=80",
       },
     ],
   },
   {
     slot: "Dinner",
     title: "Dinner Recommendations",
-    subtitle: "Comforting dinners to end your day right",
+    subtitle: "Comforting, homestyle dinners to end your day right",
     bgColor: "#F3F0FA",
     borderColor: "#E4DDF5",
     titleColor: "#332266",
+    windowLabel: "7:00 PM – 11:00 PM",
     meals: [
       {
         id: "mess-roti-sabzi",
-        name: "Roti Sabzi",
+        name: "4 Roti & Seasonal Sabzi",
         restaurant: "Homestyle Tiffins",
-        subtitle: "Mess special",
+        subtitle: "Mess dinner special",
         price: 79,
+        isVeg: true,
+        slot: "Dinner",
+        image:
+          "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-dal-makhani-roti",
+        name: "Dal Makhani & 3 Butter Roti",
+        restaurant: "Punjab Campus Tiffins",
+        subtitle: "Dinner favourite",
+        price: 99,
+        isVeg: true,
+        slot: "Dinner",
+        image:
+          "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-paneer-bhurji-roti",
+        name: "Paneer Bhurji & 4 Phulka",
+        restaurant: "Homestyle Tiffins",
+        subtitle: "Protein-rich dinner",
+        price: 109,
         isVeg: true,
         slot: "Dinner",
         image:
           "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=320&q=80",
       },
       {
-        id: "mess-veg-noodles",
-        name: "Veg Noodles",
-        restaurant: "Campus Wok Mess",
-        subtitle: "Student favourite",
-        price: 69,
+        id: "mess-dal-khichdi",
+        name: "Dal Khichdi & Kadhi",
+        restaurant: "Annapurna Mess Express",
+        subtitle: "Light & comforting",
+        price: 75,
         isVeg: true,
         slot: "Dinner",
         image:
-          "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=320&q=80",
+          "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=320&q=80",
       },
       {
-        id: "mess-paneer-meal",
-        name: "Paneer Meal",
-        restaurant: "Homestyle Tiffins",
-        subtitle: "Student favourite",
-        price: 99,
+        id: "mess-palak-paneer-roti",
+        name: "Palak Paneer & 3 Roti",
+        restaurant: "Campus Kitchen Partner",
+        subtitle: "Wholesome dinner",
+        price: 105,
         isVeg: true,
         slot: "Dinner",
         image:
           "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=320&q=80",
       },
       {
-        id: "mess-veg-biryani",
-        name: "Veg Biryani",
-        restaurant: "The Saffron Mess",
-        subtitle: "Student favourite",
-        price: 99,
+        id: "mess-jeera-rice-dal",
+        name: "Jeera Rice & Dal Fry",
+        restaurant: "Annapurna Mess Express",
+        subtitle: "Homestyle classic",
+        price: 85,
         isVeg: true,
+        slot: "Dinner",
+        image:
+          "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-egg-curry-roti",
+        name: "Egg Curry & 3 Roti",
+        restaurant: "Campus Protein Kitchen",
+        subtitle: "High-protein dinner",
+        price: 99,
+        isVeg: false,
+        slot: "Dinner",
+        image:
+          "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=320&q=80",
+      },
+      {
+        id: "mess-chicken-dinner-thali",
+        name: "Homestyle Chicken Thali",
+        restaurant: "The Saffron Mess",
+        subtitle: "Special dinner",
+        price: 129,
+        isVeg: false,
         slot: "Dinner",
         image:
           "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=320&q=80",
@@ -244,6 +385,71 @@ const MEAL_SECTIONS: MealSection[] = [
     ],
   },
 ];
+
+// Mon (0) to Sun (6) default weekly menu
+const INITIAL_WEEK_SCHEDULE: DayMealPlan[] = [
+  {
+    enabled: true,
+    meals: {
+      Breakfast: "mess-idli-sambar",
+      Lunch: "mess-veg-thali",
+      Dinner: "mess-roti-sabzi",
+    },
+  },
+  {
+    enabled: true,
+    meals: {
+      Breakfast: "mess-masala-dosa",
+      Lunch: "mess-dal-rice",
+      Dinner: "mess-dal-makhani-roti",
+    },
+  },
+  {
+    enabled: true,
+    meals: {
+      Breakfast: "mess-poha",
+      Lunch: "mess-rajma-rice",
+      Dinner: "mess-paneer-bhurji-roti",
+    },
+  },
+  {
+    enabled: true,
+    meals: {
+      Breakfast: "mess-aloo-paratha",
+      Lunch: "mess-kadhi-chawal",
+      Dinner: "mess-dal-khichdi",
+    },
+  },
+  {
+    enabled: true,
+    meals: {
+      Breakfast: "mess-upma",
+      Lunch: "mess-chole-rice",
+      Dinner: "mess-palak-paneer-roti",
+    },
+  },
+  {
+    enabled: true,
+    meals: {
+      Breakfast: "mess-puri-bhaji",
+      Lunch: "mess-paneer-thali",
+      Dinner: "mess-jeera-rice-dal",
+    },
+  },
+  {
+    enabled: true,
+    meals: {
+      Breakfast: "mess-chole-bhature",
+      Lunch: "mess-veg-thali",
+      Dinner: "mess-dal-makhani-roti",
+    },
+  },
+];
+
+function getMealById(slot: MealSlot, mealId: string): MessMeal {
+  const section = MEAL_SECTIONS.find((s) => s.slot === slot)!;
+  return section.meals.find((m) => m.id === mealId) ?? section.meals[0];
+}
 
 function toISODate(date: Date): string {
   const y = date.getFullYear();
@@ -273,6 +479,15 @@ function addOneMonth(iso: string): string {
   return toISODate(dt);
 }
 
+// Always returns Monday of the week containing `iso` so days display Mon → Sun
+function getMondayOfWeek(iso: string): string {
+  const dt = parseISODate(iso);
+  const day = dt.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  dt.setDate(dt.getDate() + diffToMonday);
+  return toISODate(dt);
+}
+
 function formatReadableDate(iso: string): string {
   if (!iso) return "";
   return parseISODate(iso).toLocaleDateString("en-IN", {
@@ -289,6 +504,14 @@ function formatShortDayDate(iso: string): string {
     day: "numeric",
     month: "short",
   });
+}
+
+function formatDayAndDateParts(iso: string): { weekday: string; date: string } {
+  const dt = parseISODate(iso);
+  return {
+    weekday: dt.toLocaleDateString("en-IN", { weekday: "short" }),
+    date: dt.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+  };
 }
 
 function formatTime12h(time24: string): string {
@@ -364,16 +587,24 @@ export default function SmartMessPage({
   const [isCustomBudget, setIsCustomBudget] = useState<boolean>(false);
   const [timeValidationError, setTimeValidationError] = useState<string>("");
 
-  // Selected meal per slot for "Today's Plan"
+  // Selected meal per slot for "Order Today"
   const [selectedMealsBySlot, setSelectedMealsBySlot] = useState<
     Record<MealSlot, MessMeal>
   >({
-    Breakfast: MEAL_SECTIONS[0].meals[0], // Idli Sambar ₹49
-    Lunch: MEAL_SECTIONS[1].meals[0], // Veg Thali ₹99
-    Dinner: MEAL_SECTIONS[2].meals[0], // Roti Sabzi ₹79
+    Breakfast: MEAL_SECTIONS[0].meals[0],
+    Lunch: MEAL_SECTIONS[1].meals[0],
+    Dinner: MEAL_SECTIONS[2].meals[0],
   });
 
-  // Page filter pills
+  // Weekly / Monthly Mon–Sun customizable schedule
+  const [weekSchedule, setWeekSchedule] = useState<DayMealPlan[]>(
+    INITIAL_WEEK_SCHEDULE,
+  );
+  const [selectedMonthWeek, setSelectedMonthWeek] = useState<number>(1);
+  // Starts collapsed (null) so only meal buttons show initially; tapping opens/closes Mon–Sun days
+  const [expandedSlot, setExpandedSlot] = useState<MealSlot | null>(null);
+
+  // Page filter pills (Order Today)
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
 
   // Load saved plan and check Monthly/Weekly renewal date
@@ -508,6 +739,7 @@ export default function SmartMessPage({
     setIsRenewalPrompt(false);
     setTimeValidationError("");
     setActiveFilters([]);
+    setExpandedSlot(null);
 
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(newPlan));
@@ -550,14 +782,77 @@ export default function SmartMessPage({
       ? Math.min(100, Math.round((spentAmount / totalBudget) * 100))
       : 42;
 
-  // Plan total across ONLY the student's selected meal slots
+  // Single-day plan total (Order Today)
   const planTotal = activeSlots.reduce(
     (sum, slot) => sum + selectedMealsBySlot[slot].price,
     0,
   );
   const savedAmount = Math.max(15, Math.round(planTotal * 0.1));
 
-  // Filter sections strictly according to modal checkboxes + optional meal-type filter pills
+  // Weekly & Monthly Mon–Sun schedule calculations
+  const planStartISO = activePlan?.startDate || tomorrowISO;
+  const weekMondayISO = useMemo(
+    () => getMondayOfWeek(planStartISO),
+    [planStartISO],
+  );
+  const isMonthly = currentPlanType === "monthly";
+  const isSubscriptionPlan =
+    currentPlanType === "weekly" || currentPlanType === "monthly";
+
+  const enabledDays = weekSchedule.filter((d) => d.enabled);
+  const enabledDaysCount = enabledDays.length;
+  const weeklySubtotal = enabledDays.reduce((sum, day) => {
+    const daySum = activeSlots.reduce(
+      (s, slot) => s + getMealById(slot, day.meals[slot]).price,
+      0,
+    );
+    return sum + daySum;
+  }, 0);
+
+  // Scale 7-day schedule to 30 days for Monthly Plan
+  const totalDaysCount = isMonthly
+    ? Math.round((enabledDaysCount / 7) * 30)
+    : enabledDaysCount;
+  const totalMealsCount = totalDaysCount * activeSlots.length;
+  const subscriptionSubtotal = isMonthly
+    ? Math.round((weeklySubtotal / 7) * 30)
+    : weeklySubtotal;
+  const discountRate = isMonthly ? 0.2 : 0.1;
+  const subscriptionDiscount = Math.round(subscriptionSubtotal * discountRate);
+  const subscriptionPayable = Math.max(
+    0,
+    subscriptionSubtotal - subscriptionDiscount,
+  );
+  const avgMealPrice =
+    totalMealsCount > 0
+      ? Math.round(subscriptionSubtotal / totalMealsCount)
+      : 0;
+
+  const subscriptionEndISO = isMonthly
+    ? addDays(addOneMonth(planStartISO), -1)
+    : addDays(weekMondayISO, 6);
+
+  const toggleDayEnabled = (dayIdx: number) => {
+    setWeekSchedule((prev) => {
+      const enabledCount = prev.filter((d) => d.enabled).length;
+      if (prev[dayIdx].enabled && enabledCount <= 1) return prev;
+      return prev.map((day, i) =>
+        i === dayIdx ? { ...day, enabled: !day.enabled } : day,
+      );
+    });
+  };
+
+  const updateDayMeal = (dayIdx: number, slot: MealSlot, mealId: string) => {
+    setWeekSchedule((prev) =>
+      prev.map((day, i) =>
+        i === dayIdx
+          ? { ...day, meals: { ...day.meals, [slot]: mealId } }
+          : day,
+      ),
+    );
+  };
+
+  // Filter sections for Order Today
   const mealTypeFilterPills = activeFilters.filter((f): f is MealSlot =>
     ["Breakfast", "Lunch", "Dinner"].includes(f),
   );
@@ -593,22 +888,38 @@ export default function SmartMessPage({
   );
 
   const handleConfirmTodaysPlan = () => {
+    if (isSubscriptionPlan) {
+      handleConfirmSubscriptionPlan();
+      return;
+    }
     const chosenNames = activeSlots
       .map((slot) => selectedMealsBySlot[slot].name)
       .join(" + ");
     const firstMeal = selectedMealsBySlot[activeSlots[0] || "Breakfast"];
-    const planLabel =
-      currentPlanType === "monthly"
-        ? "Monthly Mess"
-        : currentPlanType === "weekly"
-          ? "Weekly Mess"
-          : `Smart Mess · ${activeSlots.join(", ")}`;
 
     onProceedWithMeal({
-      id: `mess-plan-${activeSlots.join("-").toLowerCase()}`,
-      name: `${chosenNames} (${planLabel})`,
+      id: `mess-plan-today-${activeSlots.join("-").toLowerCase()}`,
+      name: `${chosenNames} (Smart Mess · ${activeSlots.join(", ")})`,
       restaurant: firstMeal.restaurant,
       price: planTotal,
+      image: firstMeal.image,
+      quantity: 1,
+    });
+  };
+
+  const handleConfirmSubscriptionPlan = () => {
+    const firstSlot = activeSlots[0] || "Breakfast";
+    const firstMeal = getMealById(
+      firstSlot,
+      weekSchedule[0].meals[firstSlot],
+    );
+    const label = isMonthly ? "Monthly Mess Plan" : "Weekly Mess Plan";
+
+    onProceedWithMeal({
+      id: `mess-plan-${currentPlanType}-${activeSlots.join("-").toLowerCase()}`,
+      name: `${label} (${totalMealsCount} Meals · ${activeSlots.join(", ")})`,
+      restaurant: firstMeal.restaurant,
+      price: subscriptionPayable,
       image: firstMeal.image,
       quantity: 1,
     });
@@ -822,7 +1133,7 @@ export default function SmartMessPage({
 
         {/* Main Content Container */}
         <main className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 space-y-5">
-          {/* Top Grid: Left (Header + Budget Strip + 3 Plan Cards) & Right (Today's Plan) */}
+          {/* UPPER PART (Kept Unchanged) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left 8 Columns */}
             <div className="lg:col-span-8 space-y-4">
@@ -1129,155 +1440,577 @@ export default function SmartMessPage({
             </aside>
           </div>
 
-          {/* Filter Pills Row */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setActiveFilters([])}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-orange-200 text-xs font-extrabold text-[#FF5200] hover:bg-[#FFF4EE] transition cursor-pointer"
-            >
-              <span>⚙</span> Filters
-              {activeFilters.length > 0 && ` (${activeFilters.length})`}
-            </button>
-
-            {[
-              { id: "Under ₹70", label: "Under ₹70" },
-              { id: "Under ₹100", label: "Under ₹100" },
-              { id: "Veg", label: "🌿 Veg" },
-              { id: "Non-Veg", label: "🍗 Non-Veg" },
-              { id: "Breakfast", label: "🌅 Breakfast" },
-              { id: "Lunch", label: "🍴 Lunch" },
-              { id: "Dinner", label: "🌙 Dinner" },
-            ]
-              .filter(
-                (pill) =>
-                  !["Breakfast", "Lunch", "Dinner"].includes(pill.id) ||
-                  activeSlots.includes(pill.id as MealSlot),
-              )
-              .map((pill) => {
-                const selected = activeFilters.includes(pill.id);
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    onClick={() => toggleFilter(pill.id)}
-                    className={`px-3.5 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
-                      selected
-                        ? "border-[#FF5200] bg-[#FFF4EE] text-[#FF5200]"
-                        : "border-gray-200/90 bg-white text-[#3D4152] hover:bg-gray-50"
-                    }`}
+          {/* LOWER SECTION: Weekly / Monthly Interactive Tap-to-Expand Builder vs. Order Today */}
+          {isSubscriptionPlan ? (
+            <div className="space-y-4 pt-1">
+              {/* 2-Step Progress Bar */}
+              <div className="flex items-center justify-center gap-4 sm:gap-6 py-1">
+                <div className="flex items-center gap-2.5 pb-1.5 border-b-2 border-[#FF5200]">
+                  <span
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold"
+                    style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
                   >
-                    {pill.label}
-                  </button>
-                );
-              })}
-          </div>
-
-          {/* Meal-Specific Recommendation Bands (Filtered strictly by selected checkboxes / meal type) */}
-          <div className="space-y-4">
-            {visibleSections.map((section) => (
-              <section
-                key={section.slot}
-                className="rounded-3xl p-4 sm:p-5 border"
-                style={{
-                  backgroundColor: section.bgColor,
-                  borderColor: section.borderColor,
-                }}
-              >
-                <div className="flex flex-wrap items-baseline gap-2.5 mb-3.5">
-                  <div className="flex items-center gap-2">
-                    {renderSlotIcon(section.slot, "w-5 h-5")}
-                    <h2
-                      className="text-base sm:text-lg font-extrabold tracking-tight"
-                      style={{ color: section.titleColor }}
-                    >
-                      {section.title}
-                    </h2>
-                  </div>
-                  <span className="text-xs font-medium text-[#686B78]">
-                    {section.subtitle}
+                    1
+                  </span>
+                  <span className="text-sm font-extrabold text-[#C84300]">
+                    {isMonthly
+                      ? "Build Your Month's Plan"
+                      : "Build Your Week's Plan"}
                   </span>
                 </div>
 
-                {section.meals.length === 0 ? (
-                  <div className="bg-white/80 rounded-2xl p-4 text-center text-xs font-bold text-[#686B78]">
-                    No {section.slot.toLowerCase()} meals match the active
-                    filters.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {section.meals.map((meal) => {
-                      const isSelected =
-                        selectedMealsBySlot[section.slot].id === meal.id;
-                      return (
-                        <div
-                          key={meal.id}
-                          className={`bg-white rounded-2xl p-3 border transition flex items-center gap-3 ${
-                            isSelected
-                              ? "border-[#FF5200] ring-2 ring-[#FF5200]/15 shadow-sm"
-                              : "border-black/8 hover:border-[#FF5200]/40"
-                          }`}
+                <div className="w-12 sm:w-20 h-px bg-gray-300" />
+
+                <button
+                  type="button"
+                  onClick={handleConfirmSubscriptionPlan}
+                  className="flex items-center gap-2 pb-1.5 text-sm font-semibold text-[#686B78] hover:text-[#1C1C1C] transition cursor-pointer"
+                >
+                  <span className="w-6 h-6 rounded-full bg-gray-200 text-[#686B78] flex items-center justify-center text-xs font-extrabold">
+                    2
+                  </span>
+                  <span>Review &amp; Pay</span>
+                </button>
+              </div>
+
+              {/* Builder Card (8 cols) + Your Weekly/Monthly Plan Summary (4 cols) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left: Meal Type Buttons -> Tap to Open/Close Mon–Sun Days */}
+                <section className="lg:col-span-8 bg-white rounded-3xl p-5 border border-black/6 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="w-10 h-10 rounded-xl bg-[#FFF0E6] text-[#FF5200] flex items-center justify-center shrink-0">
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          viewBox="0 0 24 24"
                         >
-                          <img
-                            src={meal.image}
-                            alt={meal.name}
-                            className="w-[72px] h-[68px] rounded-xl object-cover shrink-0 bg-gray-100"
-                          />
+                          <rect x="3" y="4" width="18" height="17" rx="3" />
+                          <path d="M8 2v4M16 2v4M3 10h18" />
+                        </svg>
+                      </span>
+                      <div>
+                        <h2 className="text-lg font-extrabold text-[#1C1C1C] leading-tight">
+                          {isMonthly
+                            ? "Select Your Meals for the Month"
+                            : "Select Your Meals for the Week"}
+                        </h2>
+                        <p className="text-xs text-[#686B78] mt-0.5">
+                          Tap a meal tab below to open or close its Mon–Sun
+                          schedule.
+                        </p>
+                      </div>
+                    </div>
 
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-[14px] font-extrabold text-[#1C1C1C] leading-snug truncate">
-                              {meal.name}
-                            </h3>
-                            <p className="text-[11px] font-medium text-[#686B78] truncate">
-                              {meal.subtitle}
-                            </p>
+                    {isMonthly && (
+                      <div className="flex items-center gap-1.5 bg-[#F4F5F7] p-1 rounded-xl">
+                        {[1, 2, 3, 4].map((wk) => (
+                          <button
+                            key={wk}
+                            type="button"
+                            onClick={() => setSelectedMonthWeek(wk)}
+                            className="px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer"
+                            style={
+                              selectedMonthWeek === wk
+                                ? {
+                                    backgroundColor: "#FF5200",
+                                    color: "#FFFFFF",
+                                  }
+                                : {
+                                    backgroundColor: "transparent",
+                                    color: "#3D4152",
+                                  }
+                            }
+                          >
+                            Week {wk}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
-                            <div className="mt-2 flex items-center justify-between gap-2">
-                              <span className="text-[14px] font-extrabold text-[#1C1C1C]">
-                                ₹{meal.price}
+                  {/* Meal Type Selector Buttons (Only these show initially; tap to open/close days) */}
+                  <div
+                    className="grid gap-3"
+                    style={{
+                      gridTemplateColumns: `repeat(${activeSlots.length}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {activeSlots.map((slot) => {
+                      const section = MEAL_SECTIONS.find(
+                        (s) => s.slot === slot,
+                      )!;
+                      const isExpanded = expandedSlot === slot;
+                      const chosenTime = activePlan?.mealTimes[slot];
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          onClick={() =>
+                            setExpandedSlot((prev) =>
+                              prev === slot ? null : slot,
+                            )
+                          }
+                          className={`group rounded-2xl px-4 py-3.5 border text-left cursor-pointer transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-md ${
+                            isExpanded
+                              ? "shadow-md ring-2 ring-[#FF5200]/35 -translate-y-0.5"
+                              : ""
+                          }`}
+                          style={{
+                            backgroundColor: section.bgColor,
+                            borderColor: isExpanded
+                              ? "#FF5200"
+                              : section.borderColor,
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="transition-transform duration-200 group-hover:scale-125">
+                                {renderSlotIcon(slot, "w-5 h-5")}
                               </span>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setSelectedMealsBySlot((prev) => ({
-                                    ...prev,
-                                    [section.slot]: meal,
-                                  }))
-                                }
-                                className="shrink-0 rounded-lg font-extrabold border transition cursor-pointer whitespace-nowrap"
-                                style={
-                                  isSelected
-                                    ? {
-                                        backgroundColor: "#FF5200",
-                                        color: "#FFFFFF",
-                                        borderColor: "#FF5200",
-                                        padding: "5px 10px",
-                                        fontSize: "11px",
-                                        lineHeight: "1.2",
-                                      }
-                                    : {
-                                        backgroundColor: "#FFFFFF",
-                                        color: "#FF5200",
-                                        borderColor: "#FFB794",
-                                        padding: "5px 10px",
-                                        fontSize: "11px",
-                                        lineHeight: "1.2",
-                                      }
-                                }
+                              <span
+                                className="text-base font-extrabold"
+                                style={{ color: section.titleColor }}
                               >
-                                {isSelected ? "Selected ✓" : "Choose Meal"}
-                              </button>
+                                {slot}
+                              </span>
                             </div>
+
+                            <span
+                              className={`w-6 h-6 rounded-full bg-white/80 flex items-center justify-center transition-transform duration-200 ${
+                                isExpanded ? "rotate-180" : ""
+                              }`}
+                              style={{ color: section.titleColor }}
+                            >
+                              <svg
+                                className="w-3.5 h-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.6"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M19 9l-7 7-7-7"
+                                />
+                              </svg>
+                            </span>
                           </div>
-                        </div>
+
+                          <p className="text-[11px] font-semibold text-[#686B78] mt-1">
+                            {chosenTime
+                              ? `Delivery: ${formatTime12h(chosenTime)}`
+                              : section.windowLabel}
+                          </p>
+                          <p
+                            className="text-[11px] font-bold mt-1.5"
+                            style={{ color: "#FF5200" }}
+                          >
+                            {isExpanded
+                              ? "Tap to hide Mon–Sun ▲"
+                              : "Tap to customize Mon–Sun ▼"}
+                          </p>
+                        </button>
                       );
                     })}
                   </div>
-                )}
-              </section>
-            ))}
-          </div>
+
+                  {/* Collapsible Mon → Sun Days Panel (Opens only when a meal button is selected) */}
+                  {expandedSlot && (() => {
+                    const activeSection = MEAL_SECTIONS.find(
+                      (s) => s.slot === expandedSlot,
+                    )!;
+                    return (
+                      <div
+                        className="rounded-2xl p-4 border space-y-2.5 transition-all duration-300"
+                        style={{
+                          backgroundColor: activeSection.bgColor,
+                          borderColor: activeSection.borderColor,
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2 pb-1">
+                          <div className="flex items-center gap-2">
+                            {renderSlotIcon(expandedSlot, "w-4 h-4")}
+                            <h3
+                              className="text-sm font-extrabold"
+                              style={{ color: activeSection.titleColor }}
+                            >
+                              {expandedSlot} Menu (Mon – Sun)
+                            </h3>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedSlot(null)}
+                            className="text-xs font-bold text-[#686B78] hover:text-[#1C1C1C] cursor-pointer"
+                          >
+                            Close ✕
+                          </button>
+                        </div>
+
+                        <div className="space-y-2">
+                          {weekSchedule.map((day, dayIdx) => {
+                            const offsetDays = isMonthly
+                              ? (selectedMonthWeek - 1) * 7 + dayIdx
+                              : dayIdx;
+                            const dayISO = addDays(weekMondayISO, offsetDays);
+                            const { weekday, date } =
+                              formatDayAndDateParts(dayISO);
+                            const currentMeal = getMealById(
+                              expandedSlot,
+                              day.meals[expandedSlot],
+                            );
+
+                            return (
+                              <div
+                                key={dayIdx}
+                                className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white rounded-2xl px-3.5 py-2 border border-black/6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm hover:border-[#FF5200]/60 ${
+                                  day.enabled ? "opacity-100" : "opacity-55"
+                                }`}
+                              >
+                                {/* Left: Checkbox + Mon–Sun Day & Date */}
+                                <button
+                                  type="button"
+                                  onClick={() => toggleDayEnabled(dayIdx)}
+                                  className="flex items-center gap-3 text-left cursor-pointer sm:min-w-[130px]"
+                                >
+                                  <span
+                                    className={`w-5 h-5 rounded-md flex items-center justify-center border-2 transition shrink-0 ${
+                                      day.enabled
+                                        ? "border-[#FF5200]"
+                                        : "border-gray-300 bg-white"
+                                    }`}
+                                    style={
+                                      day.enabled
+                                        ? {
+                                            backgroundColor: "#FF5200",
+                                            color: "#FFFFFF",
+                                          }
+                                        : undefined
+                                    }
+                                  >
+                                    {day.enabled && (
+                                      <svg
+                                        className="w-3.5 h-3.5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="3"
+                                        viewBox="0 0 24 24"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          d="M5 13l4 4L19 7"
+                                        />
+                                      </svg>
+                                    )}
+                                  </span>
+
+                                  <div className="leading-tight">
+                                    <p className="text-sm font-extrabold text-[#1C1C1C]">
+                                      {weekday}
+                                    </p>
+                                    <p className="text-[11px] font-semibold text-[#686B78]">
+                                      {date}
+                                    </p>
+                                  </div>
+                                </button>
+
+                                {/* Right: Dish Thumbnail + Dropdown Selector */}
+                                <div className="flex flex-1 items-center gap-3 min-w-0">
+                                  <img
+                                    src={currentMeal.image}
+                                    alt={currentMeal.name}
+                                    className="w-11 h-9 rounded-xl object-cover shrink-0 transition-transform duration-200 group-hover:scale-110"
+                                  />
+                                  <select
+                                    disabled={!day.enabled}
+                                    value={day.meals[expandedSlot]}
+                                    onChange={(e) =>
+                                      updateDayMeal(
+                                        dayIdx,
+                                        expandedSlot,
+                                        e.target.value,
+                                      )
+                                    }
+                                    aria-label={`${weekday} ${expandedSlot}`}
+                                    className="w-full bg-[#FAFAFC] border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-[#1C1C1C] focus:outline-none focus:border-[#FF5200] cursor-pointer"
+                                  >
+                                    {activeSection.meals.map((opt) => (
+                                      <option key={opt.id} value={opt.id}>
+                                        {opt.name} — ₹{opt.price} (
+                                        {opt.isVeg ? "Veg" : "Non-Veg"})
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </section>
+
+                {/* Right: Your Weekly / Monthly Plan Summary Card */}
+                <aside className="lg:col-span-4 bg-white rounded-3xl p-5 border border-black/6 shadow-[0_8px_28px_rgba(2,6,12,0.06)] space-y-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-lg bg-[#FFF0E6] text-[#FF5200] flex items-center justify-center shrink-0">
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        viewBox="0 0 24 24"
+                      >
+                        <rect x="3" y="4" width="18" height="17" rx="3" />
+                        <path d="M8 2v4M16 2v4M3 10h18" />
+                      </svg>
+                    </span>
+                    <h2 className="text-lg font-extrabold text-[#1C1C1C]">
+                      {isMonthly ? "Your Monthly Plan" : "Your Weekly Plan"}
+                    </h2>
+                  </div>
+
+                  <div className="space-y-2 text-xs border-b border-gray-100 pb-3.5">
+                    <div className="flex items-center gap-2 text-[#1C1C1C] font-bold">
+                      <span className="text-[#FF5200]">📅</span>
+                      <span>
+                        {formatDayAndDateParts(
+                          isMonthly ? planStartISO : weekMondayISO,
+                        ).date}{" "}
+                        – {formatDayAndDateParts(subscriptionEndISO).date}
+                      </span>
+                      <span className="text-[#686B78] font-medium">
+                        ({totalDaysCount} {totalDaysCount === 1 ? "Day" : "Days"}
+                        )
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-[#1C1C1C] font-bold">
+                      <span className="text-[#FF5200]">🍴</span>
+                      <span>{totalMealsCount} Meals</span>
+                      <span className="text-[#686B78] font-medium truncate">
+                        (
+                        {activeSlots
+                          .map((s) => `${totalDaysCount} ${s}`)
+                          .join(" • ")}
+                        )
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#686B78] font-medium">
+                        Avg. Meal Price
+                      </span>
+                      <span className="font-extrabold text-[#1C1C1C]">
+                        ₹{avgMealPrice}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#686B78] font-medium">
+                        Total ({totalDaysCount} Days)
+                      </span>
+                      <span className="font-extrabold text-[#1C1C1C]">
+                        ₹{subscriptionSubtotal.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#168A5B] font-bold">
+                      <span>
+                        Plan Discount ({isMonthly ? "20%" : "10%"})
+                      </span>
+                      <span>
+                        - ₹{subscriptionDiscount.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Payable Amount Highlight */}
+                  <div className="rounded-2xl bg-[#FFF2E8] border border-[#FFE0CC] px-4 py-3 flex items-center justify-between">
+                    <span className="text-sm font-extrabold text-[#B83B00]">
+                      Payable Amount
+                    </span>
+                    <span className="text-lg font-extrabold text-[#B83B00]">
+                      ₹{subscriptionPayable.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+
+                  {/* Savings Pill */}
+                  <div className="rounded-xl bg-[#E8F8F0] px-3 py-2 text-center text-xs font-extrabold text-[#168A5B]">
+                    🏷️ You save ₹{subscriptionDiscount.toLocaleString("en-IN")}{" "}
+                    with {isMonthly ? "Monthly Plan" : "Weekly Plan"}! 🎉
+                  </div>
+
+                  {/* Review & Pay CTA */}
+                  <button
+                    type="button"
+                    onClick={handleConfirmSubscriptionPlan}
+                    className="w-full py-3.5 rounded-2xl text-sm font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer"
+                    style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                  >
+                    Review &amp; Pay →
+                  </button>
+                </aside>
+              </div>
+            </div>
+          ) : (
+            /* ORDER TODAY VIEW: Filter Pills + Single-Day Recommendation Bands */
+            <>
+              {/* Filter Pills Row */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveFilters([])}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-orange-200 text-xs font-extrabold text-[#FF5200] hover:bg-[#FFF4EE] transition cursor-pointer"
+                >
+                  <span>⚙</span> Filters
+                  {activeFilters.length > 0 && ` (${activeFilters.length})`}
+                </button>
+
+                {[
+                  { id: "Under ₹70", label: "Under ₹70" },
+                  { id: "Under ₹100", label: "Under ₹100" },
+                  { id: "Veg", label: "🌿 Veg" },
+                  { id: "Non-Veg", label: "🍗 Non-Veg" },
+                  { id: "Breakfast", label: "🌅 Breakfast" },
+                  { id: "Lunch", label: "🍴 Lunch" },
+                  { id: "Dinner", label: "🌙 Dinner" },
+                ]
+                  .filter(
+                    (pill) =>
+                      !["Breakfast", "Lunch", "Dinner"].includes(pill.id) ||
+                      activeSlots.includes(pill.id as MealSlot),
+                  )
+                  .map((pill) => {
+                    const selected = activeFilters.includes(pill.id);
+                    return (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => toggleFilter(pill.id)}
+                        className={`px-3.5 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
+                          selected
+                            ? "border-[#FF5200] bg-[#FFF4EE] text-[#FF5200]"
+                            : "border-gray-200/90 bg-white text-[#3D4152] hover:bg-gray-50"
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    );
+                  })}
+              </div>
+
+              {/* Meal-Specific Recommendation Bands */}
+              <div className="space-y-4">
+                {visibleSections.map((section) => (
+                  <section
+                    key={section.slot}
+                    className="rounded-3xl p-4 sm:p-5 border transition-all duration-200 hover:shadow-md"
+                    style={{
+                      backgroundColor: section.bgColor,
+                      borderColor: section.borderColor,
+                    }}
+                  >
+                    <div className="flex flex-wrap items-baseline gap-2.5 mb-3.5">
+                      <div className="flex items-center gap-2">
+                        {renderSlotIcon(section.slot, "w-5 h-5")}
+                        <h2
+                          className="text-base sm:text-lg font-extrabold tracking-tight"
+                          style={{ color: section.titleColor }}
+                        >
+                          {section.title}
+                        </h2>
+                      </div>
+                      <span className="text-xs font-medium text-[#686B78]">
+                        {section.subtitle}
+                      </span>
+                    </div>
+
+                    {section.meals.length === 0 ? (
+                      <div className="bg-white/80 rounded-2xl p-4 text-center text-xs font-bold text-[#686B78]">
+                        No {section.slot.toLowerCase()} meals match the active
+                        filters.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        {section.meals.map((meal) => {
+                          const isSelected =
+                            selectedMealsBySlot[section.slot].id === meal.id;
+                          return (
+                            <div
+                              key={meal.id}
+                              className={`group bg-white rounded-2xl p-3 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md flex items-center gap-3 ${
+                                isSelected
+                                  ? "border-[#FF5200] ring-2 ring-[#FF5200]/15 shadow-sm"
+                                  : "border-black/8 hover:border-[#FF5200]/40"
+                              }`}
+                            >
+                              <img
+                                src={meal.image}
+                                alt={meal.name}
+                                className="w-[72px] h-[68px] rounded-xl object-cover shrink-0 bg-gray-100 transition-transform duration-200 group-hover:scale-105"
+                              />
+
+                              <div className="flex-1 min-w-0">
+                                <h3 className="text-[14px] font-extrabold text-[#1C1C1C] leading-snug truncate">
+                                  {meal.name}
+                                </h3>
+                                <p className="text-[11px] font-medium text-[#686B78] truncate">
+                                  {meal.subtitle}
+                                </p>
+
+                                <div className="mt-2 flex items-center justify-between gap-2">
+                                  <span className="text-[14px] font-extrabold text-[#1C1C1C]">
+                                    ₹{meal.price}
+                                  </span>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedMealsBySlot((prev) => ({
+                                        ...prev,
+                                        [section.slot]: meal,
+                                      }))
+                                    }
+                                    className="shrink-0 rounded-lg font-extrabold border transition cursor-pointer whitespace-nowrap"
+                                    style={
+                                      isSelected
+                                        ? {
+                                            backgroundColor: "#FF5200",
+                                            color: "#FFFFFF",
+                                            borderColor: "#FF5200",
+                                            padding: "5px 10px",
+                                            fontSize: "11px",
+                                            lineHeight: "1.2",
+                                          }
+                                        : {
+                                            backgroundColor: "#FFFFFF",
+                                            color: "#FF5200",
+                                            borderColor: "#FFB794",
+                                            padding: "5px 10px",
+                                            fontSize: "11px",
+                                            lineHeight: "1.2",
+                                          }
+                                    }
+                                  >
+                                    {isSelected ? "Selected ✓" : "Choose Meal"}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                ))}
+              </div>
+            </>
+          )}
         </main>
       </div>
 
