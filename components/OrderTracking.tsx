@@ -22,6 +22,18 @@ export interface SmartAddOnItem {
   image: string;
 }
 
+type MessMealSlot = "Breakfast" | "Lunch" | "Dinner";
+
+interface MessRecommendationGroup {
+  slot: MessMealSlot;
+  title: string;
+  bgColor: string;
+  borderColor: string;
+  titleColor: string;
+  iconBg: string;
+  items: SmartAddOnItem[];
+}
+
 interface RouteRestaurant {
   id: string;
   name: string;
@@ -43,7 +55,10 @@ interface OrderTrackingProps {
   onAddItemsAndContinue?: (
     selectedAddOns: { item: SmartAddOnItem; qty: number }[],
   ) => void;
+  isMessOrder?: boolean;
 }
+
+const MESS_PLAN_STORAGE_KEY = "swiggy_smart_mess_plan_v2";
 
 const SMART_ADDONS: SmartAddOnItem[] = [
   {
@@ -81,6 +96,147 @@ const SMART_ADDONS: SmartAddOnItem[] = [
     price: 79,
     image:
       "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=240&q=80",
+  },
+];
+
+const MESS_RECOMMENDATION_GROUPS: MessRecommendationGroup[] = [
+  {
+    slot: "Breakfast",
+    title: "Breakfast Recommendations",
+    bgColor: "#FFF6EC",
+    borderColor: "#FCE5CC",
+    titleColor: "#8C3B00",
+    iconBg: "#FFEDE0",
+    items: [
+      {
+        id: "mess-rec-masala-dosa",
+        name: "Masala Dosa",
+        subtitle: "Same restaurant",
+        category: "same",
+        price: 89,
+        image:
+          "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-idli-sambar",
+        name: "Idli Sambar",
+        subtitle: "On your route",
+        category: "route",
+        price: 59,
+        image:
+          "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-poha",
+        name: "Poha",
+        subtitle: "Same restaurant",
+        category: "same",
+        price: 49,
+        image:
+          "https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-vada",
+        name: "Vada",
+        subtitle: "On your route",
+        category: "route",
+        price: 39,
+        image:
+          "https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=240&q=80",
+      },
+    ],
+  },
+  {
+    slot: "Lunch",
+    title: "Lunch Recommendations",
+    bgColor: "#FFF2EB",
+    borderColor: "#FCDCCB",
+    titleColor: "#8C2D00",
+    iconBg: "#FFE6D8",
+    items: [
+      {
+        id: "mess-rec-paneer-butter-masala",
+        name: "Paneer Butter Masala",
+        subtitle: "Same restaurant",
+        category: "same",
+        price: 229,
+        image:
+          "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-veg-biryani",
+        name: "Veg Biryani",
+        subtitle: "On your route",
+        category: "route",
+        price: 199,
+        image:
+          "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-dal-tadka",
+        name: "Dal Tadka",
+        subtitle: "Same restaurant",
+        category: "same",
+        price: 149,
+        image:
+          "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-jeera-rice",
+        name: "Jeera Rice",
+        subtitle: "On your route",
+        category: "route",
+        price: 99,
+        image:
+          "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=240&q=80",
+      },
+    ],
+  },
+  {
+    slot: "Dinner",
+    title: "Dinner Recommendations",
+    bgColor: "#F3F0FA",
+    borderColor: "#E4DDF5",
+    titleColor: "#332266",
+    iconBg: "#E6E0F8",
+    items: [
+      {
+        id: "mess-rec-veg-manchurian",
+        name: "Veg Manchurian",
+        subtitle: "Same restaurant",
+        category: "same",
+        price: 179,
+        image:
+          "https://images.unsplash.com/photo-1626776876729-bab4369a5a5a?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-hakka-noodles",
+        name: "Hakka Noodles",
+        subtitle: "Same restaurant",
+        category: "same",
+        price: 169,
+        image:
+          "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-chilli-paneer",
+        name: "Chilli Paneer",
+        subtitle: "On your route",
+        category: "route",
+        price: 219,
+        image:
+          "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=240&q=80",
+      },
+      {
+        id: "mess-rec-garlic-fried-rice",
+        name: "Garlic Fried Rice",
+        subtitle: "Same restaurant",
+        category: "same",
+        price: 149,
+        image:
+          "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=240&q=80",
+      },
+    ],
   },
 ];
 
@@ -217,6 +373,7 @@ export default function OrderTracking({
   items,
   onBack,
   onAddItemsAndContinue,
+  isMessOrder: isMessOrderProp,
 }: OrderTrackingProps) {
   const [secondsLeft, setSecondsLeft] = useState(300); // 05:00 countdown
   const [activeTab, setActiveTab] = useState<"same" | "route">("same");
@@ -233,9 +390,65 @@ export default function OrderTracking({
     { item: SmartAddOnItem; qty: number }[] | null
   >(null);
 
+  // Detect Smart Mess orders so Secure Handover Code & meal recommendations only appear for Mess checkout
+  const isMessOrder =
+    isMessOrderProp ??
+    orderItems.some(
+      (item) =>
+        String(item.id).startsWith("mess-") ||
+        /mess/i.test(item.name) ||
+        /mess/i.test(item.restaurant),
+    );
+
+  const [handoverCode, setHandoverCode] = useState<string>("");
+  const [codeCopied, setCodeCopied] = useState(false);
+  const [chosenMessSlots, setChosenMessSlots] = useState<MessMealSlot[]>([
+    "Breakfast",
+    "Lunch",
+    "Dinner",
+  ]);
+
   useEffect(() => {
     setOrderItems(items);
   }, [items]);
+
+  // Generate unique 4-digit handover code & load chosen meal slots for Mess orders
+  useEffect(() => {
+    if (!isMessOrder) {
+      setHandoverCode("");
+      return;
+    }
+
+    const uniqueCode = String(Math.floor(1000 + Math.random() * 9000));
+    setHandoverCode(uniqueCode);
+
+    try {
+      const raw = window.localStorage.getItem(MESS_PLAN_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { selectedMeals?: MessMealSlot[] };
+        if (
+          Array.isArray(parsed.selectedMeals) &&
+          parsed.selectedMeals.length > 0
+        ) {
+          setChosenMessSlots(parsed.selectedMeals);
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+
+    // Fallback: infer slot(s) from order item name if present
+    const combinedNames = items.map((i) => i.name).join(" ");
+    const inferred: MessMealSlot[] = [];
+    if (/breakfast/i.test(combinedNames)) inferred.push("Breakfast");
+    if (/lunch/i.test(combinedNames)) inferred.push("Lunch");
+    if (/dinner/i.test(combinedNames)) inferred.push("Dinner");
+
+    if (inferred.length > 0) {
+      setChosenMessSlots(inferred);
+    }
+  }, [isMessOrder, items]);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -244,6 +457,17 @@ export default function OrderTracking({
     }, 1000);
     return () => clearInterval(timer);
   }, [secondsLeft]);
+
+  const handleCopyCode = async () => {
+    if (!handoverCode) return;
+    try {
+      await navigator.clipboard.writeText(handoverCode);
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const secs = String(secondsLeft % 60).padStart(2, "0");
@@ -260,8 +484,13 @@ export default function OrderTracking({
 
   const visibleAddOns = SMART_ADDONS.slice(0, 4);
 
+  const visibleMessRecommendationGroups = MESS_RECOMMENDATION_GROUPS.filter(
+    (group) => chosenMessSlots.includes(group.slot),
+  );
+
   const allAddOnItems = [
     ...SMART_ADDONS,
+    ...MESS_RECOMMENDATION_GROUPS.flatMap((g) => g.items),
     ...ROUTE_RESTAURANTS.flatMap((r) => r.items),
   ];
 
@@ -350,6 +579,46 @@ export default function OrderTracking({
       />
     );
   }
+
+  const renderSlotIcon = (slot: MessMealSlot) => {
+    if (slot === "Breakfast") {
+      return (
+        <svg
+          className="w-4 h-4 text-[#FF6B00]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        >
+          <path d="M12 3v3M4.93 7.93l2.12 2.12M19.07 7.93l-2.12 2.12M3 16h18M7 16a5 5 0 0110 0" />
+        </svg>
+      );
+    }
+    if (slot === "Lunch") {
+      return (
+        <svg
+          className="w-4 h-4 text-[#D9480F]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        >
+          <path d="M4 3v7a3 3 0 006 0V3M7 3v18M18 3v18M15 3v6a3 3 0 003 3" />
+        </svg>
+      );
+    }
+    return (
+      <svg
+        className="w-4 h-4 text-[#4C3594]"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+      >
+        <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+      </svg>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-[#F4F5F7] text-[#02060C] flex flex-col">
@@ -541,7 +810,7 @@ export default function OrderTracking({
           </div>
 
           {/* Map + Floating Status Card */}
-          <section className="relative min-h-[340px] sm:min-h-[380px] overflow-hidden bg-[#ECEEF2]">
+          <section className="relative min-h-[380px] sm:min-h-[420px] overflow-hidden bg-[#ECEEF2]">
             <svg
               viewBox="0 0 1200 440"
               preserveAspectRatio="xMidYMid slice"
@@ -638,7 +907,7 @@ export default function OrderTracking({
               </div>
             </div>
 
-            {/* Delivery Rider Marker (Facing down-left toward delivery pin) */}
+            {/* Delivery Rider Marker */}
             <div className="absolute left-[42%] sm:left-[44%] top-[24%] -translate-x-1/2 -translate-y-1/2 flex items-center drop-shadow-md">
               <svg
                 viewBox="0 0 84 74"
@@ -722,26 +991,119 @@ export default function OrderTracking({
             </div>
 
             {/* Floating Status Card */}
-            <div className="relative sm:absolute sm:top-1/2 sm:right-8 sm:-translate-y-1/2 m-4 sm:m-0 w-auto sm:w-[410px] bg-white rounded-2xl shadow-[0_12px_36px_rgba(2,6,12,0.12)] border border-black/5 overflow-hidden">
-              <div className="p-5 flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-[20px] font-extrabold text-[#02060C] leading-snug">
-                    Out for delivery
-                  </h2>
-                  <p className="text-[13px] font-medium text-[#686B78] mt-1 leading-relaxed">
-                    High demand! Partner will arrive after delivering a nearby
-                    order
-                  </p>
+            <div className="relative sm:absolute sm:top-1/2 sm:right-8 sm:-translate-y-1/2 m-4 sm:m-0 w-auto sm:w-[430px] bg-white rounded-2xl shadow-[0_12px_36px_rgba(2,6,12,0.12)] border border-black/5 overflow-hidden">
+              <div className="p-5 pb-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-[20px] font-extrabold text-[#02060C] leading-snug">
+                      Out for delivery
+                    </h2>
+                    <p className="text-[13px] font-medium text-[#686B78] mt-1 leading-relaxed">
+                      High demand! Partner will arrive after delivering a nearby
+                      order
+                    </p>
+                  </div>
+                  <div
+                    className="shrink-0 w-[62px] h-[62px] rounded-xl flex flex-col items-center justify-center text-white shadow-sm"
+                    style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
+                  >
+                    <span className="text-[22px] font-extrabold leading-none">
+                      16
+                    </span>
+                    <span className="text-[12px] font-semibold mt-0.5">
+                      mins
+                    </span>
+                  </div>
                 </div>
-                <div
-                  className="shrink-0 w-[62px] h-[62px] rounded-xl flex flex-col items-center justify-center text-white shadow-sm"
-                  style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
-                >
-                  <span className="text-[22px] font-extrabold leading-none">
-                    16
-                  </span>
-                  <span className="text-[12px] font-semibold mt-0.5">mins</span>
-                </div>
+
+                {/* Smart Mess Exclusive: Secure Handover Code */}
+                {isMessOrder && handoverCode && (
+                  <div className="mt-4 rounded-2xl bg-[#FFF2E8] border border-[#FFE0CC] px-3.5 py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: "#FF5200",
+                            color: "#FFFFFF",
+                          }}
+                        >
+                          <svg
+                            className="w-3 h-3"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.8"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4z"
+                            />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M9.5 12l1.8 1.8L15 10"
+                            />
+                          </svg>
+                        </span>
+                        <p className="text-[12.5px] font-extrabold text-[#C83A00] leading-tight">
+                          Secure Handover Code
+                        </p>
+                      </div>
+                      <p className="text-[11px] text-[#686B78] leading-snug mt-1">
+                        Share this 4-digit code with the delivery partner to
+                        receive your order.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-[#FFF8F3] border border-[#F5B998] rounded-xl p-1.5 shrink-0">
+                      {handoverCode.split("").map((digit, idx) => (
+                        <span
+                          key={idx}
+                          className="w-7 h-8 rounded-lg bg-white border border-orange-100 shadow-2xs flex items-center justify-center text-[15px] font-extrabold text-[#1C1C1C]"
+                        >
+                          {digit}
+                        </span>
+                      ))}
+
+                      <button
+                        type="button"
+                        onClick={handleCopyCode}
+                        title={codeCopied ? "Copied!" : "Copy handover code"}
+                        className="ml-0.5 w-7 h-8 rounded-lg hover:bg-orange-100/70 flex items-center justify-center transition cursor-pointer"
+                        style={{ color: codeCopied ? "#1BA672" : "#FF5200" }}
+                      >
+                        {codeCopied ? (
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M5 13l4 4L19 7"
+                            />
+                          </svg>
+                        ) : (
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            viewBox="0 0 24 24"
+                          >
+                            <rect x="9" y="9" width="11" height="11" rx="2" />
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="px-5 py-3.5 border-t border-black/5 flex items-center justify-between gap-3">
@@ -850,7 +1212,7 @@ export default function OrderTracking({
           </section>
         </div>
 
-        {/* Smart Add-On Card (Same Restaurant + On Your Route) */}
+        {/* Smart Add-On Card (Meal-Aware for Mess, Standard for Food Delivery) */}
         <section className="mx-3 sm:mx-6 bg-white rounded-2xl border border-black/5 shadow-xs px-4 sm:px-6 py-4">
           <div className="flex flex-wrap items-center gap-4 sm:gap-6 mb-4">
             <div className="flex items-center gap-3">
@@ -928,94 +1290,222 @@ export default function OrderTracking({
           </div>
 
           {activeTab === "same" ? (
-            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
-                {visibleAddOns.map((addon) => {
-                  const qty = quantities[addon.id] || 0;
-                  return (
+            isMessOrder ? (
+              /* Smart Mess Meal-Specific Recommendation Bands */
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+                <div className="flex-1 space-y-3">
+                  {visibleMessRecommendationGroups.map((group) => (
                     <div
-                      key={addon.id}
-                      className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border border-black/10 bg-white hover:border-[#FF5200]/40 transition"
+                      key={group.slot}
+                      className="rounded-2xl p-3 border"
+                      style={{
+                        backgroundColor: group.bgColor,
+                        borderColor: group.borderColor,
+                      }}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={addon.image}
-                          alt={addon.name}
-                          className="w-14 h-14 rounded-xl object-cover shrink-0 bg-[#F4F5F7]"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-[13.5px] font-bold text-[#02060C] truncate">
-                            {addon.name}
-                          </div>
-                          <div className="text-[11px] font-medium text-[#686B78] truncate">
-                            {addon.subtitle}
-                          </div>
-                          <div className="text-[13.5px] font-extrabold text-[#02060C] mt-0.5">
-                            ₹{addon.price}
-                          </div>
-                        </div>
+                      <div className="flex items-center gap-2 mb-2.5 px-1">
+                        <span
+                          className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: group.iconBg }}
+                        >
+                          {renderSlotIcon(group.slot)}
+                        </span>
+                        <h4
+                          className="text-[14px] font-extrabold tracking-tight"
+                          style={{ color: group.titleColor }}
+                        >
+                          {group.title}
+                        </h4>
                       </div>
 
-                      {qty === 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => updateQty(addon.id, 1)}
-                          className="shrink-0 px-2.5 py-1.5 rounded-lg border text-[12px] font-extrabold hover:bg-[#FFF5EE] transition cursor-pointer"
-                          style={{ borderColor: "#FF5200", color: "#FF5200" }}
-                        >
-                          + Add
-                        </button>
-                      ) : (
-                        <div
-                          className="shrink-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-white text-[12px] font-extrabold"
-                          style={{
-                            backgroundColor: "#FF5200",
-                            color: "#FFFFFF",
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => updateQty(addon.id, -1)}
-                            className="cursor-pointer px-1"
-                          >
-                            −
-                          </button>
-                          <span>{qty}</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        {group.items.map((addon) => {
+                          const qty = quantities[addon.id] || 0;
+                          return (
+                            <div
+                              key={addon.id}
+                              className="flex items-center justify-between gap-2 p-2 rounded-xl border border-black/8 bg-white hover:border-[#FF5200]/40 transition"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <img
+                                  src={addon.image}
+                                  alt={addon.name}
+                                  className="w-12 h-12 rounded-lg object-cover shrink-0 bg-[#F4F5F7]"
+                                />
+                                <div className="min-w-0">
+                                  <div className="text-[12.5px] font-extrabold text-[#02060C] truncate">
+                                    {addon.name}
+                                  </div>
+                                  <div className="text-[10.5px] font-medium text-[#686B78] truncate">
+                                    {addon.subtitle}
+                                  </div>
+                                  <div className="text-[12.5px] font-extrabold text-[#02060C] mt-0.5">
+                                    ₹{addon.price}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {qty === 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => updateQty(addon.id, 1)}
+                                  className="shrink-0 px-2.5 py-1 rounded-lg border text-[11.5px] font-extrabold hover:bg-[#FFF5EE] transition cursor-pointer"
+                                  style={{
+                                    borderColor: "#FF5200",
+                                    color: "#FF5200",
+                                  }}
+                                >
+                                  + Add
+                                </button>
+                              ) : (
+                                <div
+                                  className="shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-lg text-white text-[11.5px] font-extrabold"
+                                  style={{
+                                    backgroundColor: "#FF5200",
+                                    color: "#FFFFFF",
+                                  }}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQty(addon.id, -1)}
+                                    className="cursor-pointer px-1"
+                                  >
+                                    −
+                                  </button>
+                                  <span>{qty}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQty(addon.id, 1)}
+                                    className="cursor-pointer px-1"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between xl:flex-col xl:items-center xl:justify-center gap-2 shrink-0 xl:w-[205px] xl:pl-3">
+                  <div className="xl:text-center">
+                    <div className="text-[13px] text-[#3D4152] font-medium">
+                      Extra delivery fee:{" "}
+                      <strong className="text-[#02060C]">₹0</strong>
+                    </div>
+                    <div className="text-[11px] text-[#686B78]">
+                      GST included
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleConfirmAddItems}
+                    className="w-auto xl:w-full px-5 py-3 rounded-xl text-[13.5px] font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer"
+                    style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                  >
+                    {addOnCount > 0
+                      ? `Add ${addOnCount} ${addOnCount === 1 ? "Item" : "Items"} (₹${addOnTotal})`
+                      : "Add Items & Continue"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Regular Food Delivery Smart Add-Ons */
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+                  {visibleAddOns.map((addon) => {
+                    const qty = quantities[addon.id] || 0;
+                    return (
+                      <div
+                        key={addon.id}
+                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border border-black/10 bg-white hover:border-[#FF5200]/40 transition"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={addon.image}
+                            alt={addon.name}
+                            className="w-14 h-14 rounded-xl object-cover shrink-0 bg-[#F4F5F7]"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[13.5px] font-bold text-[#02060C] truncate">
+                              {addon.name}
+                            </div>
+                            <div className="text-[11px] font-medium text-[#686B78] truncate">
+                              {addon.subtitle}
+                            </div>
+                            <div className="text-[13.5px] font-extrabold text-[#02060C] mt-0.5">
+                              ₹{addon.price}
+                            </div>
+                          </div>
+                        </div>
+
+                        {qty === 0 ? (
                           <button
                             type="button"
                             onClick={() => updateQty(addon.id, 1)}
-                            className="cursor-pointer px-1"
+                            className="shrink-0 px-2.5 py-1.5 rounded-lg border text-[12px] font-extrabold hover:bg-[#FFF5EE] transition cursor-pointer"
+                            style={{ borderColor: "#FF5200", color: "#FF5200" }}
                           >
-                            +
+                            + Add
                           </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center justify-between xl:flex-col xl:items-end gap-2 shrink-0 xl:pl-3">
-                <div className="xl:text-right">
-                  <div className="text-[12.5px] text-[#3D4152] font-medium">
-                    Extra delivery fee:{" "}
-                    <strong className="text-[#02060C]">₹0</strong>
-                  </div>
-                  <div className="text-[11px] text-[#686B78]">GST included</div>
+                        ) : (
+                          <div
+                            className="shrink-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-white text-[12px] font-extrabold"
+                            style={{
+                              backgroundColor: "#FF5200",
+                              color: "#FFFFFF",
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => updateQty(addon.id, -1)}
+                              className="cursor-pointer px-1"
+                            >
+                              −
+                            </button>
+                            <span>{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(addon.id, 1)}
+                              className="cursor-pointer px-1"
+                            >
+                              +
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleConfirmAddItems}
-                  className="px-5 py-3 rounded-xl text-[13.5px] font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer"
-                  style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
-                >
-                  {addOnCount > 0
-                    ? `Add ${addOnCount} ${addOnCount === 1 ? "Item" : "Items"} (₹${addOnTotal}) & Continue`
-                    : "Add Items & Continue"}
-                </button>
+                <div className="flex items-center justify-between xl:flex-col xl:items-end gap-2 shrink-0 xl:pl-3">
+                  <div className="xl:text-right">
+                    <div className="text-[12.5px] text-[#3D4152] font-medium">
+                      Extra delivery fee:{" "}
+                      <strong className="text-[#02060C]">₹0</strong>
+                    </div>
+                    <div className="text-[11px] text-[#686B78]">
+                      GST included
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleConfirmAddItems}
+                    className="px-5 py-3 rounded-xl text-[13.5px] font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer"
+                    style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                  >
+                    {addOnCount > 0
+                      ? `Add ${addOnCount} ${addOnCount === 1 ? "Item" : "Items"} (₹${addOnTotal}) & Continue`
+                      : "Add Items & Continue"}
+                  </button>
+                </div>
               </div>
-            </div>
+            )
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
               {/* Left: Restaurants on your route list */}
