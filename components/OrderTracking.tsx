@@ -910,13 +910,19 @@ export default function OrderTracking({
               <button
                 type="button"
                 onClick={() => setActiveTab("route")}
-                className={`px-3.5 py-2 text-[13px] font-bold rounded-t-lg border-b-2 transition cursor-pointer ${
+                className={`px-3.5 py-2 text-[13px] font-bold rounded-t-lg border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
                   activeTab === "route"
                     ? "bg-[#FFF5EE] text-[#FF5200] border-[#FF5200]"
                     : "text-[#686B78] border-transparent hover:text-[#02060C]"
                 }`}
               >
-                On Your Route
+                <span>On Your Route</span>
+                <span
+                  className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider leading-none"
+                  style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                >
+                  NEW
+                </span>
               </button>
             </div>
           </div>

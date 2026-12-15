@@ -9,6 +9,7 @@ import {
   SwiggyBottomSections,
 } from "@/components/SwiggyLandingSections";
 import SwiggyCartPage from "@/components/SwiggyCartPage";
+import SmartMessPage from "@/components/SmartMessPage";
 
 type Restaurant = {
   id: number;
@@ -243,6 +244,7 @@ export default function Home() {
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [favorites, setFavorites] = useState<number[]>([]);
   const [cart, setCart] = useState<Record<number, number>>({});
+  const [messOpen, setMessOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [confirmedItems, setConfirmedItems] = useState<OrderedItem[] | null>(
     null,
@@ -333,11 +335,35 @@ export default function Home() {
     ...cartAddOns,
   ];
 
-  // Step 2: Swiggy Cart + Smart Add-Ons Page (Images 2 & 3, no time limit)
+  // Smart Mess Page (Meal Plan Selection & Renewal System)
+  if (messOpen) {
+    return (
+      <SmartMessPage
+        onBack={() => setMessOpen(false)}
+        onProceedWithMeal={(meal) => {
+          setCartAddOns((current) => {
+            const idx = current.findIndex((i) => i.id === meal.id);
+            if (idx >= 0) {
+              return current.map((i, k) =>
+                k === idx ? { ...i, quantity: (i.quantity ?? 1) + 1 } : i,
+              );
+            }
+            return [...current, meal];
+          });
+          setMessOpen(false);
+          setCartOpen(true);
+        }}
+      />
+    );
+  }
+
+  // Step 2: Swiggy Cart + Smart Add-Ons Page (no time limit)
   if (cartOpen) {
     return (
       <SwiggyCartPage
-        restaurantName={cartItems[0]?.name ?? "The Saffron House"}
+        restaurantName={
+          cartItems[0]?.name ?? cartAddOns[0]?.restaurant ?? "The Saffron House"
+        }
         items={allCartEntries}
         onBack={() => setCartOpen(false)}
         onChangeQty={(id, delta) => {
@@ -366,7 +392,7 @@ export default function Home() {
     );
   }
 
-  // Step 3: Order Tracking Page (Image 4, after payment is done)
+  // Step 3: Order Tracking Page (after payment is done)
   if (confirmedItems) {
     return (
       <OrderTracking
@@ -420,7 +446,20 @@ export default function Home() {
             </span>
           </a>
 
-          <nav className="hidden items-center gap-7 text-sm font-bold text-white md:flex">
+          <nav className="hidden items-center gap-6 text-sm font-bold text-white md:flex">
+            <button
+              type="button"
+              onClick={() => setMessOpen(true)}
+              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-extrabold text-white transition hover:bg-white/25"
+            >
+              <span>🍽️ Mess</span>
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase leading-none"
+                style={{ backgroundColor: "#FFFFFF", color: "#FF5200" }}
+              >
+                NEW
+              </span>
+            </button>
             <a href="#restaurants" className="hover:opacity-90">
               Swiggy Corporate
             </a>
@@ -446,8 +485,8 @@ export default function Home() {
         </header>
 
         {/* Location + Search Bar Row */}
-        <div className="mx-auto max-w-4xl px-4 pt-3 pb-7 sm:px-6">
-          <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="mx-auto max-w-6xl px-4 pt-3 pb-7 sm:px-6">
+          <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row">
             <div className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-[#3D4152] shadow-sm sm:w-64">
               <span className="text-[#FF5200]">📍</span>
               <span className="truncate">Indiranagar, Bengaluru</span>
@@ -466,14 +505,15 @@ export default function Home() {
             </label>
           </div>
 
-          {/* Two Big White Promo Cards: FOOD DELIVERY & INSTAMART */}
-          <div className="mt-7 grid grid-cols-1 gap-5 pb-4 md:grid-cols-2">
-            <div className="relative flex min-h-52 flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md">
-              <div className="relative z-10 max-w-[60%]">
-                <h2 className="text-2xl font-black tracking-tight text-[#3D4152]">
+          {/* Three Proportionate White Promo Cards: FOOD DELIVERY, INSTAMART & CAMPUS MESS */}
+          <div className="mt-7 grid grid-cols-1 gap-5 pb-4 md:grid-cols-3">
+            {/* Card 1: Food Delivery */}
+            <div className="relative flex min-h-56 flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md transition hover:-translate-y-0.5">
+              <div className="relative z-10 max-w-[68%]">
+                <h2 className="text-xl font-black tracking-tight text-[#3D4152] lg:text-2xl">
                   FOOD DELIVERY
                 </h2>
-                <p className="mt-0.5 text-sm font-bold text-[#686B78]">
+                <p className="mt-0.5 text-xs font-bold text-[#686B78] lg:text-sm">
                   FROM RESTAURANTS
                 </p>
                 <span className="mt-3 inline-block rounded-full bg-[#FFF0E6] px-3 py-1 text-xs font-extrabold text-[#FF5200]">
@@ -490,16 +530,17 @@ export default function Home() {
               <img
                 src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=500&q=80"
                 alt="Food delivery"
-                className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-40 rounded-full object-cover shadow-lg"
+                className="pointer-events-none absolute -right-5 -bottom-5 h-36 w-36 rounded-full object-cover shadow-lg lg:h-40 lg:w-40"
               />
             </div>
 
-            <div className="relative flex min-h-52 flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md">
-              <div className="relative z-10 max-w-[60%]">
-                <h2 className="text-2xl font-black tracking-tight text-[#3D4152]">
+            {/* Card 2: Instamart */}
+            <div className="relative flex min-h-56 flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md transition hover:-translate-y-0.5">
+              <div className="relative z-10 max-w-[68%]">
+                <h2 className="text-xl font-black tracking-tight text-[#3D4152] lg:text-2xl">
                   INSTAMART
                 </h2>
-                <p className="mt-0.5 text-sm font-bold text-[#686B78]">
+                <p className="mt-0.5 text-xs font-bold text-[#686B78] lg:text-sm">
                   INSTANT GROCERY
                 </p>
                 <span className="mt-3 inline-block rounded-full bg-[#FFF0E6] px-3 py-1 text-xs font-extrabold text-[#FF5200]">
@@ -516,7 +557,48 @@ export default function Home() {
               <img
                 src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=500&q=80"
                 alt="Instamart groceries"
-                className="pointer-events-none absolute -right-4 -bottom-4 h-40 w-40 rounded-full object-cover shadow-lg"
+                className="pointer-events-none absolute -right-5 -bottom-5 h-36 w-36 rounded-full object-cover shadow-lg lg:h-40 lg:w-40"
+              />
+            </div>
+
+            {/* Card 3: Campus Mess (NEW) */}
+            <div
+              onClick={() => setMessOpen(true)}
+              className="relative flex min-h-56 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl bg-white p-6 text-[#02060C] shadow-md transition hover:-translate-y-0.5"
+            >
+              <span
+                className="absolute top-4 right-4 z-20 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider leading-none shadow-xs"
+                style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+              >
+                NEW
+              </span>
+
+              <div className="relative z-10 max-w-[70%]">
+                <h2 className="text-xl font-black tracking-tight text-[#3D4152] lg:text-2xl">
+                  CAMPUS MESS
+                </h2>
+                <p className="mt-0.5 text-xs font-bold text-[#686B78] lg:text-sm">
+                  AFFORDABLE MEAL PLANS
+                </p>
+                <span className="mt-3 inline-block rounded-full bg-[#FFF0E6] px-3 py-1 text-xs font-extrabold text-[#FF5200]">
+                  FOR STUDENTS
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMessOpen(true);
+                }}
+                style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                className="relative z-10 mt-6 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold transition hover:opacity-90"
+              >
+                Explore <span>→</span>
+              </button>
+              <img
+                src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=500&q=80"
+                alt="Campus Mess Thali"
+                className="pointer-events-none absolute -right-5 -bottom-5 h-36 w-36 rounded-full object-cover shadow-lg lg:h-40 lg:w-40"
               />
             </div>
           </div>
@@ -747,7 +829,7 @@ export default function Home() {
       {/* App Banner + Cities + Swiggy Footer */}
       <SwiggyBottomSections />
 
-      {/* Full-Width Emerald Green View Cart Bar (Image 1) */}
+      {/* Full-Width Emerald Green View Cart Bar */}
       {cartCount > 0 && (
         <div className="fixed bottom-4 inset-x-0 z-40 px-4">
           <button

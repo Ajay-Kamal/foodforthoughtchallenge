@@ -405,27 +405,35 @@ export default function SwiggyCartPage({
             </span>
           </div>
 
-          {/* 2-Option Segmented Pill Tabs */}
-          <div className="grid grid-cols-2 bg-[#F4F5F7] p-1 rounded-full gap-1">
-            {MEAL_TABS.map((tab) => {
-              const active = mealTab === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setMealTab(tab)}
-                  className="py-2.5 px-3 rounded-full text-[13.5px] font-bold transition cursor-pointer"
-                  style={
-                    active
-                      ? { backgroundColor: "#02060C", color: "#FFFFFF" }
-                      : { backgroundColor: "transparent", color: "#282C3F" }
-                  }
-                >
-                  {tab}
-                </button>
-              );
-            })}
-          </div>
+        {/* 2-Option Segmented Pill Tabs */}
+<div className="grid grid-cols-2 bg-[#F4F5F7] p-1 rounded-full gap-1">
+  {MEAL_TABS.map((tab) => {
+    const active = mealTab === tab;
+    return (
+      <button
+        key={tab}
+        type="button"
+        onClick={() => setMealTab(tab)}
+        className="py-2.5 px-3 rounded-full text-[13.5px] font-bold transition cursor-pointer flex items-center justify-center gap-2"
+        style={
+          active
+            ? { backgroundColor: "#02060C", color: "#FFFFFF" }
+            : { backgroundColor: "transparent", color: "#282C3F" }
+        }
+      >
+        <span>{tab}</span>
+        {tab === "On Your Route" && (
+          <span
+            className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider leading-none shadow-2xs"
+            style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+          >
+            NEW
+          </span>
+        )}
+      </button>
+    );
+  })}
+</div>
 
           {/* Option 1: Same Restaurant */}
           {mealTab === "Same Restaurant" ? (

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Swiggy — Good food, good mood",
+  title: "Order Food Online from India's Best Food Delivery Service | Swiggy",
   description:
     "Discover local favourites, explore new flavours, and get the food you love delivered with Swiggy.",
 };
