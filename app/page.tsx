@@ -7,6 +7,7 @@ import {
   InstamartSection,
   SwiggyBottomSections,
 } from "@/components/SwiggyLandingSections";
+import { flowStore } from "./flow-store";
 
 type Restaurant = {
   id: number;
@@ -241,24 +242,12 @@ export default function Home() {
   const [category, setCategory] = useState("All");
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [favorites, setFavorites] = useState<number[]>([]);
-  const [cart, setCart] = useState<Record<number, number>>({});
-  const [cartAddOns, setCartAddOns] = useState<OrderedItem[]>([]);
-  const [storageReady, setStorageReady] = useState(false);
+  const [cart, setCart] = useState<Record<number, number>>(flowStore.cart);
+  const [cartAddOns, setCartAddOns] = useState<OrderedItem[]>(flowStore.cartAddOns);
 
   useEffect(() => {
-    try {
-      const storedCart = window.localStorage.getItem("fft-cart");
-      const storedAddOns = window.localStorage.getItem("fft-cart-addons");
-      if (storedCart) setCart(JSON.parse(storedCart));
-      if (storedAddOns) setCartAddOns(JSON.parse(storedAddOns));
-    } catch {}
-    setStorageReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!storageReady) return;
-    window.localStorage.setItem("fft-cart", JSON.stringify(cart));
-    window.localStorage.setItem("fft-cart-addons", JSON.stringify(cartAddOns));
+    flowStore.cart = cart;
+    flowStore.cartAddOns = cartAddOns;
     const restaurantItems = restaurants
       .filter((restaurant) => cart[restaurant.id])
       .map((item) => ({
@@ -271,11 +260,8 @@ export default function Home() {
         image: item.image,
         quantity: cart[item.id],
       }));
-    window.localStorage.setItem(
-      "fft-cart-items",
-      JSON.stringify([...restaurantItems, ...cartAddOns]),
-    );
-  }, [cart, cartAddOns, storageReady]);
+    flowStore.cartItems = [...restaurantItems, ...cartAddOns];
+  }, [cart, cartAddOns]);
 
   const visibleRestaurants = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();

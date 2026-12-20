@@ -6,17 +6,14 @@ import OrderTracking, {
   type SmartAddOnItem,
   type TrackedOrderItem,
 } from "@/components/OrderTracking";
+import { flowStore } from "../flow-store";
 
 export default function TrackingPage() {
   const router = useRouter();
   const [items, setItems] = useState<TrackedOrderItem[]>([]);
 
   useEffect(() => {
-    try {
-      setItems(JSON.parse(window.localStorage.getItem("fft-confirmed-items") || "[]"));
-    } catch {
-      setItems([]);
-    }
+    setItems(flowStore.confirmedItems);
   }, []);
 
   if (items.length === 0) return null;
@@ -26,7 +23,7 @@ export default function TrackingPage() {
       items={items}
       onBack={() => router.push("/")}
       onOpenAddOns={(selectedAddOns: { item: SmartAddOnItem; qty: number }[]) => {
-        window.localStorage.setItem("fft-selected-addons", JSON.stringify(selectedAddOns));
+        flowStore.selectedAddOns = selectedAddOns;
         router.push("/add-ons");
       }}
     />

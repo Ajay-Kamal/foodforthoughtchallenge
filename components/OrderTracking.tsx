@@ -499,14 +499,7 @@ export default function OrderTracking({
     const uniqueCode = String(Math.floor(1000 + Math.random() * 9000));
     setHandoverCode(uniqueCode);
 
-    try {
-      const raw = window.localStorage.getItem(MESS_PLAN_STORAGE_KEY);
-      if (raw) {
-        setSavedMessPlan(JSON.parse(raw) as SavedMessPlan);
-      }
-    } catch {
-      // Ignore storage read errors
-    }
+    setSavedMessPlan(null);
   }, [isMessOrder, items]);
 
   useEffect(() => {

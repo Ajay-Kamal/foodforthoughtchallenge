@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SmartAddOnCheckout from "@/components/SmartAddOnCheckout";
 import type { SmartAddOnItem, TrackedOrderItem } from "@/components/OrderTracking";
+import { flowStore } from "../flow-store";
 
 export default function AddOnsPage() {
   const router = useRouter();
@@ -14,14 +15,10 @@ export default function AddOnsPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      setMainItems(
-        JSON.parse(window.localStorage.getItem("fft-confirmed-items") || "[]"),
-      );
-      setInitialAddOns(
-        JSON.parse(window.localStorage.getItem("fft-selected-addons") || "[]"),
-      );
-    } catch {}
+    setMainItems(flowStore.confirmedItems);
+    setInitialAddOns(
+      flowStore.selectedAddOns as { item: SmartAddOnItem; qty: number }[],
+    );
     setReady(true);
   }, []);
 
@@ -48,7 +45,7 @@ export default function AddOnsPage() {
             quantity: qty,
           })),
         ];
-        window.localStorage.setItem("fft-confirmed-items", JSON.stringify(confirmed));
+        flowStore.confirmedItems = confirmed;
         router.push("/tracking");
       }}
     />

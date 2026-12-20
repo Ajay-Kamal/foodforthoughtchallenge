@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SwiggyCartPage from "@/components/SwiggyCartPage";
 import type { TrackedOrderItem } from "@/components/OrderTracking";
+import { flowStore } from "../flow-store";
 
 export default function CartPage() {
   const router = useRouter();
@@ -11,17 +12,13 @@ export default function CartPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      setItems(JSON.parse(window.localStorage.getItem("fft-cart-items") || "[]"));
-    } catch {
-      setItems([]);
-    }
+    setItems(flowStore.cartItems);
     setReady(true);
   }, []);
 
   const saveItems = (next: TrackedOrderItem[]) => {
     setItems(next);
-    window.localStorage.setItem("fft-cart-items", JSON.stringify(next));
+    flowStore.cartItems = next;
   };
 
   if (!ready) return null;
@@ -42,16 +39,11 @@ export default function CartPage() {
         saveItems(next);
 
         if (typeof id === "number") {
-          const cart = JSON.parse(window.localStorage.getItem("fft-cart") || "{}");
           const nextQuantity = next.find((item) => item.id === id)?.quantity ?? 0;
-          if (nextQuantity > 0) cart[id] = nextQuantity;
-          else delete cart[id];
-          window.localStorage.setItem("fft-cart", JSON.stringify(cart));
+          if (nextQuantity > 0) flowStore.cart[id] = nextQuantity;
+          else delete flowStore.cart[id];
         } else {
-          window.localStorage.setItem(
-            "fft-cart-addons",
-            JSON.stringify(next.filter((item) => typeof item.id === "string")),
-          );
+          flowStore.cartAddOns = next.filter((item) => typeof item.id === "string");
         }
       }}
       onAddSmartItem={(smartItem) => {
@@ -65,13 +57,10 @@ export default function CartPage() {
               )
             : [...items, smartItem];
         saveItems(next);
-        window.localStorage.setItem(
-          "fft-cart-addons",
-          JSON.stringify(next.filter((item) => typeof item.id === "string")),
-        );
+        flowStore.cartAddOns = next.filter((item) => typeof item.id === "string");
       }}
       onProceedToPay={(finalItems, totalAmount) => {
-        window.localStorage.setItem("fft-checkout", JSON.stringify({ items: finalItems, totalAmount }));
+        flowStore.checkout = { items: finalItems, totalAmount };
         router.push("/checkout");
       }}
     />

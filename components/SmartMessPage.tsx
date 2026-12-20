@@ -908,85 +908,8 @@ export default function SmartMessPage({
   useEffect(() => {
     if (!todayISO) return;
     if (!draftDate) setDraftDate(tomorrowISO);
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        setShowPlanModal(true);
-        setIsRenewalPrompt(false);
-        return;
-      }
-
-      const parsed = JSON.parse(raw) as Partial<SavedMessPlan>;
-      if (
-        !parsed ||
-        !parsed.planType ||
-        !Array.isArray(parsed.selectedMeals) ||
-        parsed.selectedMeals.length === 0 ||
-        !parsed.mealBudget
-      ) {
-        setShowPlanModal(true);
-        return;
-      }
-
-      const cfg = PLAN_BUDGET_CONFIG[parsed.planType];
-      const dietary: DietaryPreference =
-        parsed.dietaryPreference === "veg" ? "veg" : "both";
-      const orderedMeals = sortMealSlots(parsed.selectedMeals);
-      const normalizedPlan: SavedMessPlan = {
-        planType: parsed.planType,
-        startDate: parsed.startDate || todayISO,
-        endDate: parsed.endDate || todayISO,
-        renewalDate: parsed.renewalDate || "",
-        selectedMeals: orderedMeals,
-        mealTimes: parsed.mealTimes || {
-          Breakfast: "",
-          Lunch: "",
-          Dinner: "",
-        },
-        address:
-          parsed.address || "Hostel Block B, Amity University Chhattisgarh",
-        mealBudget: parsed.mealBudget,
-        dietaryPreference: dietary,
-      };
-
-      applyBudgetOptimization(
-        normalizedPlan.planType,
-        normalizedPlan.mealBudget,
-        normalizedPlan.selectedMeals,
-        normalizedPlan.dietaryPreference,
-      );
-
-      if (normalizedPlan.planType === "today") {
-        setActivePlan(normalizedPlan);
-        setShowPlanModal(false);
-        setIsRenewalPrompt(false);
-        return;
-      }
-
-      const needsRenewal = Boolean(
-        normalizedPlan.renewalDate && todayISO >= normalizedPlan.renewalDate,
-      );
-
-      if (needsRenewal) {
-        setActivePlan(normalizedPlan);
-        setDraftPlanType(normalizedPlan.planType);
-        setDraftDate(todayISO);
-        setDraftAddress(normalizedPlan.address);
-        setDraftSelectedMeals(orderedMeals);
-        setDraftMealTimes(normalizedPlan.mealTimes);
-        setDraftBudget(normalizedPlan.mealBudget);
-        setDraftDietary(normalizedPlan.dietaryPreference);
-        setIsCustomBudget(!cfg.presets.includes(normalizedPlan.mealBudget));
-        setIsRenewalPrompt(true);
-        setShowPlanModal(true);
-      } else {
-        setActivePlan(normalizedPlan);
-        setShowPlanModal(false);
-        setIsRenewalPrompt(false);
-      }
-    } catch {
-      setShowPlanModal(true);
-    }
+    setShowPlanModal(true);
+    setIsRenewalPrompt(false);
   }, [todayISO, tomorrowISO]);
 
   const openModalToChangePlan = (preselect?: MealPlanType) => {
@@ -1102,11 +1025,6 @@ export default function SmartMessPage({
     setActiveFilters([]);
     setExpandedSlot(null);
 
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(newPlan));
-    } catch {
-      // Ignore storage quota errors
-    }
   };
 
   const handleConfirmPlanModal = () => {
