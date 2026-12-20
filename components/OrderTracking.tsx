@@ -23,15 +23,21 @@ export interface SmartAddOnItem {
 }
 
 type MessMealSlot = "Breakfast" | "Lunch" | "Dinner";
+type MessPlanType = "today" | "weekly" | "monthly";
 
-interface MessRecommendationGroup {
-  slot: MessMealSlot;
-  title: string;
-  bgColor: string;
-  borderColor: string;
-  titleColor: string;
-  iconBg: string;
-  items: SmartAddOnItem[];
+interface SavedMessPlan {
+  planType?: MessPlanType;
+  startDate?: string; // YYYY-MM-DD
+  endDate?: string; // YYYY-MM-DD
+  selectedMeals?: MessMealSlot[];
+  mealTimes?: Partial<Record<MessMealSlot, string>>;
+  address?: string;
+}
+
+interface ScheduledDish {
+  name: string;
+  price: number;
+  image: string;
 }
 
 interface RouteRestaurant {
@@ -62,6 +68,209 @@ interface OrderTrackingProps {
 }
 
 const MESS_PLAN_STORAGE_KEY = "swiggy_smart_mess_plan_v2";
+const MEAL_SLOT_ORDER: MessMealSlot[] = ["Breakfast", "Lunch", "Dinner"];
+
+const DEFAULT_MEAL_TIMES: Record<MessMealSlot, string> = {
+  Breakfast: "07:00",
+  Lunch: "12:30",
+  Dinner: "19:30",
+};
+
+const MESS_DAILY_MENU: Record<MessMealSlot, ScheduledDish[]> = {
+  Breakfast: [
+    {
+      name: "Idli & Sambar",
+      price: 49,
+      image:
+        "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Masala Dosa",
+      price: 69,
+      image:
+        "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Kanda Poha & Chai",
+      price: 49,
+      image:
+        "https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Aloo Paratha & Curd",
+      price: 65,
+      image:
+        "https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Medu Vada & Chutney",
+      price: 55,
+      image:
+        "https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Rava Upma & Coffee",
+      price: 52,
+      image:
+        "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Chole Bhature Mini",
+      price: 75,
+      image:
+        "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=240&q=80",
+    },
+  ],
+  Lunch: [
+    {
+      name: "Homestyle Veg Thali",
+      price: 85,
+      image:
+        "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Rajma Chawal Bowl",
+      price: 75,
+      image:
+        "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Dal Tadka & Jeera Rice",
+      price: 79,
+      image:
+        "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Paneer Butter Masala Meal",
+      price: 109,
+      image:
+        "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Veg Dum Biryani & Raita",
+      price: 99,
+      image:
+        "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Kadhi Pakora & Rice",
+      price: 72,
+      image:
+        "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Chole Kulche Platter",
+      price: 89,
+      image:
+        "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=240&q=80",
+    },
+  ],
+  Dinner: [
+    {
+      name: "Paneer Rice Bowl",
+      price: 95,
+      image:
+        "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Dal Makhani & 3 Roti",
+      price: 89,
+      image:
+        "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Aloo Gobi & 4 Tawa Roti",
+      price: 79,
+      image:
+        "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Veg Khichdi & Kadhi",
+      price: 75,
+      image:
+        "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Palak Paneer & Phulka",
+      price: 99,
+      image:
+        "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Veg Pulao & Dal Fry",
+      price: 85,
+      image:
+        "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=240&q=80",
+    },
+    {
+      name: "Mix Veg Curry & Paratha",
+      price: 89,
+      image:
+        "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=240&q=80",
+    },
+  ],
+};
+
+function parseLocalDate(isoDate?: string): Date {
+  if (isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+  return tomorrow;
+}
+
+function formatTime12h(hhmm?: string): string {
+  if (!hhmm || !hhmm.includes(":")) return "7:00 AM";
+  const [hRaw, mRaw] = hhmm.split(":").map(Number);
+  const period = hRaw >= 12 ? "PM" : "AM";
+  const hour12 = hRaw % 12 || 12;
+  return `${hour12}:${String(mRaw).padStart(2, "0")} ${period}`;
+}
+
+function formatDateRange(start: Date, end: Date, isSingleDay: boolean): string {
+  const monthNames = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  if (isSingleDay) {
+    return `${start.getDate()} ${monthNames[start.getMonth()]} ${start.getFullYear()}`;
+  }
+  if (
+    start.getMonth() === end.getMonth() &&
+    start.getFullYear() === end.getFullYear()
+  ) {
+    return `${start.getDate()}–${end.getDate()} ${monthNames[start.getMonth()]} ${start.getFullYear()}`;
+  }
+  return `${start.getDate()} ${monthNames[start.getMonth()]} – ${end.getDate()} ${monthNames[end.getMonth()]} ${end.getFullYear()}`;
+}
+
+function getRelativeDayLabel(target: Date): string {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.round(
+    (target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+  );
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Tomorrow";
+  return target.toLocaleDateString("en-US", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
 
 const SMART_ADDONS: SmartAddOnItem[] = [
   {
@@ -99,147 +308,6 @@ const SMART_ADDONS: SmartAddOnItem[] = [
     price: 79,
     image:
       "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=240&q=80",
-  },
-];
-
-const MESS_RECOMMENDATION_GROUPS: MessRecommendationGroup[] = [
-  {
-    slot: "Breakfast",
-    title: "Breakfast Recommendations",
-    bgColor: "#FFF6EC",
-    borderColor: "#FCE5CC",
-    titleColor: "#8C3B00",
-    iconBg: "#FFEDE0",
-    items: [
-      {
-        id: "mess-rec-masala-dosa",
-        name: "Masala Dosa",
-        subtitle: "Same restaurant",
-        category: "same",
-        price: 89,
-        image:
-          "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-idli-sambar",
-        name: "Idli Sambar",
-        subtitle: "On your route",
-        category: "route",
-        price: 59,
-        image:
-          "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-poha",
-        name: "Poha",
-        subtitle: "Same restaurant",
-        category: "same",
-        price: 49,
-        image:
-          "https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-vada",
-        name: "Vada",
-        subtitle: "On your route",
-        category: "route",
-        price: 39,
-        image:
-          "https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=240&q=80",
-      },
-    ],
-  },
-  {
-    slot: "Lunch",
-    title: "Lunch Recommendations",
-    bgColor: "#FFF2EB",
-    borderColor: "#FCDCCB",
-    titleColor: "#8C2D00",
-    iconBg: "#FFE6D8",
-    items: [
-      {
-        id: "mess-rec-paneer-butter-masala",
-        name: "Paneer Butter Masala",
-        subtitle: "Same restaurant",
-        category: "same",
-        price: 229,
-        image:
-          "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-veg-biryani",
-        name: "Veg Biryani",
-        subtitle: "On your route",
-        category: "route",
-        price: 199,
-        image:
-          "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-dal-tadka",
-        name: "Dal Tadka",
-        subtitle: "Same restaurant",
-        category: "same",
-        price: 149,
-        image:
-          "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-jeera-rice",
-        name: "Jeera Rice",
-        subtitle: "On your route",
-        category: "route",
-        price: 99,
-        image:
-          "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=240&q=80",
-      },
-    ],
-  },
-  {
-    slot: "Dinner",
-    title: "Dinner Recommendations",
-    bgColor: "#F3F0FA",
-    borderColor: "#E4DDF5",
-    titleColor: "#332266",
-    iconBg: "#E6E0F8",
-    items: [
-      {
-        id: "mess-rec-veg-manchurian",
-        name: "Veg Manchurian",
-        subtitle: "Same restaurant",
-        category: "same",
-        price: 179,
-        image:
-          "https://images.unsplash.com/photo-1626776876729-bab4369a5a5a?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-hakka-noodles",
-        name: "Hakka Noodles",
-        subtitle: "Same restaurant",
-        category: "same",
-        price: 169,
-        image:
-          "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-chilli-paneer",
-        name: "Chilli Paneer",
-        subtitle: "On your route",
-        category: "route",
-        price: 219,
-        image:
-          "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=240&q=80",
-      },
-      {
-        id: "mess-rec-garlic-fried-rice",
-        name: "Garlic Fried Rice",
-        subtitle: "Same restaurant",
-        category: "same",
-        price: 149,
-        image:
-          "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=240&q=80",
-      },
-    ],
   },
 ];
 
@@ -394,7 +462,15 @@ export default function OrderTracking({
     { item: SmartAddOnItem; qty: number }[] | null
   >(null);
 
-  // Detect Smart Mess orders so Secure Handover Code & meal recommendations only appear for Mess checkout
+  // Mess-specific scheduled confirmation state
+  const [savedMessPlan, setSavedMessPlan] = useState<SavedMessPlan | null>(
+    null,
+  );
+  const [selectedDayIdx, setSelectedDayIdx] = useState(0);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [messOutForDelivery, setMessOutForDelivery] = useState(false);
+
+  // Detect Smart Mess orders
   const isMessOrder =
     isMessOrderProp ??
     orderItems.some(
@@ -406,20 +482,17 @@ export default function OrderTracking({
 
   const [handoverCode, setHandoverCode] = useState<string>("");
   const [codeCopied, setCodeCopied] = useState(false);
-  const [chosenMessSlots, setChosenMessSlots] = useState<MessMealSlot[]>([
-    "Breakfast",
-    "Lunch",
-    "Dinner",
-  ]);
 
   useEffect(() => {
     setOrderItems(items);
   }, [items]);
 
-  // Generate unique 4-digit handover code & load chosen meal slots for Mess orders
+  // Load saved Smart Mess plan & generate 4-digit handover code (shown when out for delivery)
   useEffect(() => {
     if (!isMessOrder) {
       setHandoverCode("");
+      setSavedMessPlan(null);
+      setMessOutForDelivery(false);
       return;
     }
 
@@ -429,38 +502,20 @@ export default function OrderTracking({
     try {
       const raw = window.localStorage.getItem(MESS_PLAN_STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as { selectedMeals?: MessMealSlot[] };
-        if (
-          Array.isArray(parsed.selectedMeals) &&
-          parsed.selectedMeals.length > 0
-        ) {
-          setChosenMessSlots(parsed.selectedMeals);
-          return;
-        }
+        setSavedMessPlan(JSON.parse(raw) as SavedMessPlan);
       }
     } catch {
       // Ignore storage read errors
     }
-
-    // Fallback: infer slot(s) from order item name if present
-    const combinedNames = items.map((i) => i.name).join(" ");
-    const inferred: MessMealSlot[] = [];
-    if (/breakfast/i.test(combinedNames)) inferred.push("Breakfast");
-    if (/lunch/i.test(combinedNames)) inferred.push("Lunch");
-    if (/dinner/i.test(combinedNames)) inferred.push("Dinner");
-
-    if (inferred.length > 0) {
-      setChosenMessSlots(inferred);
-    }
   }, [isMessOrder, items]);
 
   useEffect(() => {
-    if (secondsLeft <= 0) return;
+    if (isMessOrder || secondsLeft <= 0) return;
     const timer = setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [secondsLeft]);
+  }, [isMessOrder, secondsLeft]);
 
   const handleCopyCode = async () => {
     if (!handoverCode) return;
@@ -488,13 +543,8 @@ export default function OrderTracking({
 
   const visibleAddOns = SMART_ADDONS.slice(0, 4);
 
-  const visibleMessRecommendationGroups = MESS_RECOMMENDATION_GROUPS.filter(
-    (group) => chosenMessSlots.includes(group.slot),
-  );
-
   const allAddOnItems = [
     ...SMART_ADDONS,
-    ...MESS_RECOMMENDATION_GROUPS.flatMap((g) => g.items),
     ...ROUTE_RESTAURANTS.flatMap((r) => r.items),
   ];
 
@@ -515,7 +565,7 @@ export default function OrderTracking({
     (sum, item) => sum + item.price * (item.quantity ?? 1),
     0,
   );
-  const gstCharges = 10;
+  const gstCharges = Math.max(10, Math.round(itemTotal * 0.05));
   const totalPaid = itemTotal + gstCharges;
 
   const updateQty = (id: string, delta: number) => {
@@ -589,184 +639,762 @@ export default function OrderTracking({
     );
   }
 
-  const renderSlotIcon = (slot: MessMealSlot) => {
-    if (slot === "Breakfast") {
-      return (
-        <svg
-          className="w-4 h-4 text-[#FF6B00]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
+  // Shared Top Swiggy Navbar
+  const renderNavbar = () => (
+    <header className="sticky top-0 z-30 bg-white border-b border-black/5">
+      <div className="max-w-[1280px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-2.5 cursor-pointer"
         >
-          <path d="M12 3v3M4.93 7.93l2.12 2.12M19.07 7.93l-2.12 2.12M3 16h18M7 16a5 5 0 0110 0" />
-        </svg>
-      );
-    }
-    if (slot === "Lunch") {
-      return (
-        <svg
-          className="w-4 h-4 text-[#D9480F]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        >
-          <path d="M4 3v7a3 3 0 006 0V3M7 3v18M18 3v18M15 3v6a3 3 0 003 3" />
-        </svg>
-      );
-    }
-    return (
-      <svg
-        className="w-4 h-4 text-[#4C3594]"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-      >
-        <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
-      </svg>
-    );
-  };
+          <span
+            className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm"
+            style={{ backgroundColor: "#FF5200" }}
+          >
+            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
+            </svg>
+          </span>
+          <span className="text-[22px] font-extrabold tracking-tight text-[#FF5200]">
+            Swiggy
+          </span>
+        </button>
 
-  return (
-    <div className="min-h-screen bg-[#F4F5F7] text-[#02060C] flex flex-col">
-      {/* Top Swiggy Navbar */}
-      <header className="sticky top-0 z-30 bg-white border-b border-black/5">
-        <div className="max-w-[1280px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <nav className="hidden md:flex items-center gap-2 text-[14px] font-semibold text-[#3D4152]">
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-2.5 cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
           >
-            <span
-              className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm"
-              style={{ backgroundColor: "#FF5200" }}
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
             >
-              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white">
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
-              </svg>
-            </span>
-            <span className="text-[22px] font-extrabold tracking-tight text-[#FF5200]">
-              Swiggy
-            </span>
+              <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
+            </svg>
+            Home
           </button>
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            Search
+          </button>
+          <span
+            className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold"
+            style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+            Orders
+          </span>
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M6 7h12l-1 13H7L6 7z" />
+              <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+            </svg>
+            Instamart
+          </button>
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7" />
+            </svg>
+            Dineout
+          </button>
+        </nav>
 
-          <nav className="hidden md:flex items-center gap-2 text-[14px] font-semibold text-[#3D4152]">
-            <button
-              type="button"
-              onClick={onBack}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="Notifications"
+            className="relative w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 transition cursor-pointer"
+          >
+            <svg
+              className="w-5 h-5 text-[#3D4152]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
             >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
-              </svg>
-              Home
-            </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="M21 21l-4.35-4.35" />
-              </svg>
-              Search
-            </button>
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
             <span
-              className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold"
-              style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </svg>
-              Orders
-            </span>
-            <button
-              type="button"
-              onClick={onBack}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M6 7h12l-1 13H7L6 7z" />
-                <path d="M9 7V5a3 3 0 0 1 6 0v2" />
-              </svg>
-              Instamart
-            </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-black/5 transition cursor-pointer"
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7" />
-              </svg>
-              Dineout
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="relative w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 transition cursor-pointer"
-            >
-              <svg
-                className="w-5 h-5 text-[#3D4152]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              <span
-                className="absolute top-1.5 right-2 w-2 h-2 rounded-full"
-                style={{ backgroundColor: "#FF5200" }}
-              />
-            </button>
-            <div className="w-9 h-9 rounded-full bg-[#E9EBF0] flex items-center justify-center text-[#3D4152]">
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
-              </svg>
-            </div>
+              className="absolute top-1.5 right-2 w-2 h-2 rounded-full"
+              style={{ backgroundColor: "#FF5200" }}
+            />
+          </button>
+          <div className="w-9 h-9 rounded-full bg-[#E9EBF0] flex items-center justify-center text-[#3D4152]">
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
+            </svg>
           </div>
         </div>
-      </header>
+      </div>
+    </header>
+  );
+
+  // ============================================================================
+  // SMART MESS POST-PAYMENT VIEW (Scheduled Confirmation until Out for Delivery)
+  // ============================================================================
+  if (isMessOrder && !messOutForDelivery) {
+    const inferredPlanType: MessPlanType =
+      savedMessPlan?.planType ??
+      (/monthly/i.test(orderItems[0]?.name ?? "")
+        ? "monthly"
+        : /today/i.test(orderItems[0]?.name ?? "")
+          ? "today"
+          : "weekly");
+
+    const planLabel =
+      inferredPlanType === "monthly"
+        ? "Monthly plan"
+        : inferredPlanType === "today"
+          ? "Today's plan"
+          : "Weekly plan";
+
+    const startDateObj = parseLocalDate(savedMessPlan?.startDate);
+    const endDateObj = savedMessPlan?.endDate
+      ? parseLocalDate(savedMessPlan.endDate)
+      : (() => {
+          const d = new Date(startDateObj);
+          d.setDate(
+            d.getDate() +
+              (inferredPlanType === "monthly"
+                ? 29
+                : inferredPlanType === "today"
+                  ? 0
+                  : 6),
+          );
+          return d;
+        })();
+
+    const dateRangeLabel = formatDateRange(
+      startDateObj,
+      endDateObj,
+      inferredPlanType === "today",
+    );
+
+    const activeSlots: MessMealSlot[] =
+      savedMessPlan?.selectedMeals && savedMessPlan.selectedMeals.length > 0
+        ? MEAL_SLOT_ORDER.filter((slot) =>
+            savedMessPlan.selectedMeals?.includes(slot),
+          )
+        : MEAL_SLOT_ORDER;
+
+    const deliveryAddress =
+      savedMessPlan?.address?.trim() || "Campus hostel gate";
+
+    const dayCount = inferredPlanType === "today" ? 1 : 7;
+    const dayPills = Array.from({ length: dayCount }, (_, idx) => {
+      const date = new Date(startDateObj);
+      date.setDate(startDateObj.getDate() + idx);
+      return {
+        idx,
+        dayShort: date.toLocaleDateString("en-US", { weekday: "short" }),
+        dateNum: date.getDate(),
+        dateObj: date,
+      };
+    });
+
+    const safeDayIdx = Math.min(selectedDayIdx, dayPills.length - 1);
+    const activeDay = dayPills[safeDayIdx];
+
+    const mealsForSelectedDay = activeSlots.map((slot) => {
+      const menuList = MESS_DAILY_MENU[slot];
+      const defaultDish = menuList[safeDayIdx % menuList.length];
+      const isSingleDishToday =
+        inferredPlanType === "today" &&
+        orderItems.length === 1 &&
+        !/plan/i.test(orderItems[0].name) &&
+        activeSlots.length === 1;
+
+      const dishName = isSingleDishToday ? orderItems[0].name : defaultDish.name;
+      const dishPrice = isSingleDishToday
+        ? orderItems[0].price
+        : defaultDish.price;
+      const dishImage =
+        (isSingleDishToday && orderItems[0].image) || defaultDish.image;
+
+      const timeStr = formatTime12h(
+        savedMessPlan?.mealTimes?.[slot] || DEFAULT_MEAL_TIMES[slot],
+      );
+
+      return {
+        slot,
+        dishName,
+        dishPrice,
+        dishImage,
+        timeStr,
+      };
+    });
+
+    const firstSlot = activeSlots[0] ?? "Breakfast";
+    const nextMealDish = MESS_DAILY_MENU[firstSlot][0];
+    const nextMealName =
+      inferredPlanType === "today" &&
+      orderItems.length === 1 &&
+      !/plan/i.test(orderItems[0].name)
+        ? orderItems[0].name
+        : nextMealDish.name;
+    const nextMealImage =
+      (inferredPlanType === "today" &&
+        orderItems.length === 1 &&
+        orderItems[0].image) ||
+      nextMealDish.image;
+    const nextMealTime = formatTime12h(
+      savedMessPlan?.mealTimes?.[firstSlot] || DEFAULT_MEAL_TIMES[firstSlot],
+    );
+    const nextMealDayLabel = getRelativeDayLabel(startDateObj);
+
+    const progressSteps = [
+      { label: "Payment successful", done: true },
+      { label: "Meal scheduled", done: true },
+      { label: "Preparing meal", done: false },
+      { label: "Out for delivery", done: false },
+      { label: "Delivered", done: false },
+    ];
+
+    return (
+      <div className="min-h-screen bg-[#F4F5F7] text-[#02060C] flex flex-col">
+        {renderNavbar()}
+
+        <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-6">
+          {/* Back Row */}
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-2 text-[13.5px] font-bold text-[#3D4152] hover:text-[#FF5200] transition cursor-pointer"
+            >
+              <span className="w-8 h-8 rounded-full bg-white border border-black/10 flex items-center justify-center shadow-2xs">
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                >
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </span>
+              <span>Back to Home</span>
+            </button>
+
+            <span className="text-[12px] font-semibold text-[#686B78]">
+              Booked at {orderTime}
+            </span>
+          </div>
+
+          {/* 2-Column Confirmed Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* LEFT COLUMN: Confirmation Banner + Upcoming Meals */}
+            <div className="lg:col-span-8 space-y-5">
+              {/* Confirmation Banner Card */}
+              <section
+                className="rounded-2xl border p-5 sm:p-6 shadow-xs"
+                style={{
+                  backgroundColor: "#EBF9F3",
+                  borderColor: "#CBEFE0",
+                }}
+              >
+                <div className="flex items-start gap-3.5">
+                  <span
+                    className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 shadow-xs"
+                    style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
+                  >
+                    <svg
+                      className="w-6 h-6"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M5 13l4 4L19 7" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#02060C] leading-tight">
+                      Meal plan confirmed!
+                    </h1>
+                    <p className="text-[14px] font-medium text-[#3D4152] mt-0.5">
+                      Your meals are booked and paid for.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Inner Summary Bar */}
+                <div className="mt-5 bg-white rounded-xl border border-black/5 px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x divide-black/10 text-[13.5px] font-bold">
+                  <div className="flex items-center gap-2 sm:pr-4 text-[#02060C]">
+                    <svg
+                      className="w-4 h-4 text-[#3D4152] shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <rect x="3" y="4" width="18" height="18" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                    <span>{planLabel}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 sm:px-4 text-[#02060C]">
+                    <svg
+                      className="w-4 h-4 text-[#3D4152] shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <rect x="3" y="4" width="18" height="18" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                    <span>{dateRangeLabel}</span>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-2 sm:pl-4"
+                    style={{ color: "#1BA672" }}
+                  >
+                    <svg
+                      className="w-4 h-4 shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
+                      <rect x="2" y="5" width="20" height="14" rx="2" />
+                      <path d="M2 10h20" />
+                    </svg>
+                    <span>Payment successful</span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Upcoming Meals Section */}
+              <section className="space-y-4">
+                <h2 className="text-[20px] font-extrabold tracking-tight text-[#02060C]">
+                  Upcoming meals
+                </h2>
+
+                {/* Day Selector Strip */}
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                  {dayPills.map((pill) => {
+                    const isActive = pill.idx === activeDay.idx;
+                    return (
+                      <button
+                        key={pill.idx}
+                        type="button"
+                        onClick={() => setSelectedDayIdx(pill.idx)}
+                        className="rounded-xl py-2.5 px-2 text-center transition cursor-pointer border"
+                        style={
+                          isActive
+                            ? {
+                                backgroundColor: "#FF5200",
+                                borderColor: "#FF5200",
+                                color: "#FFFFFF",
+                              }
+                            : {
+                                backgroundColor: "#FFFFFF",
+                                borderColor: "rgba(2,6,12,0.08)",
+                                color: "#282C3F",
+                              }
+                        }
+                      >
+                        <div
+                          className={`text-[12px] font-semibold ${
+                            isActive ? "text-white/90" : "text-[#686B78]"
+                          }`}
+                        >
+                          {pill.dayShort}
+                        </div>
+                        <div className="text-[16px] font-extrabold mt-0.5 leading-none">
+                          {pill.dateNum}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Scheduled Meal Rows */}
+                <div className="space-y-3">
+                  {mealsForSelectedDay.map((meal) => (
+                    <div
+                      key={meal.slot}
+                      className="bg-white rounded-2xl border border-black/5 shadow-2xs p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <img
+                          src={meal.dishImage}
+                          alt={meal.dishName}
+                          className="w-20 h-16 rounded-xl object-cover shrink-0 bg-[#F4F5F7]"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[16px] font-extrabold text-[#02060C] leading-snug">
+                            {meal.slot}
+                          </div>
+                          <div className="text-[13.5px] font-medium text-[#686B78] truncate">
+                            {meal.dishName}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 sm:gap-4 sm:border-l sm:border-black/10 sm:pl-4">
+                        <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#282C3F]">
+                          <svg
+                            className="w-4 h-4 text-[#686B78]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" />
+                          </svg>
+                          <span>{meal.timeStr}</span>
+                        </div>
+
+                        <span className="text-[15px] font-extrabold text-[#02060C]">
+                          ₹{meal.dishPrice}
+                        </span>
+
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-bold"
+                            style={{
+                              backgroundColor: "#E6F8F1",
+                              color: "#138A5B",
+                            }}
+                          >
+                            ✓ Paid
+                          </span>
+                          <span
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-bold"
+                            style={{
+                              backgroundColor: "#FFF2E8",
+                              color: "#FF5200",
+                            }}
+                          >
+                            <svg
+                              className="w-3.5 h-3.5"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                            >
+                              <rect x="3" y="4" width="18" height="18" rx="2" />
+                              <path d="M16 2v4M8 2v4M3 10h18" />
+                            </svg>
+                            Scheduled
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            {/* RIGHT COLUMN: Next Meal + Progress Stepper + Info Notice + Receipt CTA */}
+            <aside className="lg:col-span-4 bg-white rounded-2xl border border-black/5 shadow-xs p-5 space-y-5">
+              <div>
+                <h2 className="text-[19px] font-extrabold tracking-tight text-[#02060C] mb-3.5">
+                  Next meal
+                </h2>
+
+                <div className="flex items-center gap-3.5">
+                  <img
+                    src={nextMealImage}
+                    alt={nextMealName}
+                    className="w-24 h-20 rounded-xl object-cover shrink-0 bg-[#F4F5F7]"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] font-semibold text-[#686B78]">
+                      {nextMealDayLabel}, {nextMealTime}
+                    </div>
+                    <div className="text-[16px] font-extrabold text-[#02060C] leading-snug mt-0.5 truncate">
+                      {nextMealName}
+                    </div>
+                    <span
+                      className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11.5px] font-bold"
+                      style={{
+                        backgroundColor: "#FFF2E8",
+                        color: "#FF5200",
+                      }}
+                    >
+                      <svg
+                        className="w-3 h-3"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                      >
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <path d="M16 2v4M8 2v4M3 10h18" />
+                      </svg>
+                      Scheduled
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Delivery Address */}
+              <div className="pt-4 border-t border-black/8 flex items-start gap-2 text-[13.5px] text-[#3D4152]">
+                <svg
+                  className="w-4 h-4 mt-0.5 text-[#02060C] shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                >
+                  <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
+                  <circle cx="12" cy="11" r="2" />
+                </svg>
+                <span>
+                  Delivery to:{" "}
+                  <strong className="text-[#02060C]">{deliveryAddress}</strong>
+                </span>
+              </div>
+
+              {/* 5-Step Vertical Order Progress */}
+              <div className="space-y-0">
+                {progressSteps.map((step, idx) => {
+                  const isLast = idx === progressSteps.length - 1;
+                  return (
+                    <div key={step.label} className="flex items-start gap-3">
+                      <div className="flex flex-col items-center">
+                        {step.done ? (
+                          <span
+                            className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+                            style={{
+                              backgroundColor: "#1BA672",
+                              color: "#FFFFFF",
+                            }}
+                          >
+                            <svg
+                              className="w-3.5 h-3.5"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="3"
+                            >
+                              <path d="M5 13l4 4L19 7" />
+                            </svg>
+                          </span>
+                        ) : (
+                          <span className="w-6 h-6 rounded-full border-2 border-[#D1D5DB] bg-white shrink-0" />
+                        )}
+                        {!isLast && (
+                          <span
+                            className="w-0.5 h-5 my-0.5"
+                            style={{
+                              backgroundColor:
+                                step.done && progressSteps[idx + 1]?.done
+                                  ? "#1BA672"
+                                  : "#E5E7EB",
+                            }}
+                          />
+                        )}
+                      </div>
+                      <span
+                        className={`text-[14px] pt-0.5 ${
+                          step.done
+                            ? "font-extrabold text-[#02060C]"
+                            : "font-medium text-[#686B78]"
+                        }`}
+                      >
+                        {step.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Live Tracking Info Box */}
+              <div
+                className="rounded-xl border px-3.5 py-3 flex items-start gap-2.5 text-[12.5px] leading-relaxed"
+                style={{
+                  backgroundColor: "#FFF5EE",
+                  borderColor: "#FFE0CC",
+                  color: "#5C3D2E",
+                }}
+              >
+                <span
+                  className="w-5 h-5 rounded-full border flex items-center justify-center text-[11px] font-extrabold shrink-0 mt-0.5"
+                  style={{ borderColor: "#FF5200", color: "#FF5200" }}
+                >
+                  i
+                </span>
+                <span>
+                  Live tracking and your Secure Handover Code will appear when
+                  your meal is out for delivery.
+                </span>
+              </div>
+
+              {/* Primary CTA: View Payment Receipt */}
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowReceiptModal(true)}
+                  className="w-full py-3.5 px-5 rounded-xl text-[14.5px] font-extrabold shadow-xs hover:opacity-95 transition cursor-pointer"
+                  style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                >
+                  View payment receipt
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setMessOutForDelivery(true)}
+                  className="w-full py-2.5 px-4 rounded-xl border border-black/10 text-[12.5px] font-bold text-[#3D4152] hover:bg-[#F8F8FA] transition cursor-pointer"
+                >
+                  Preview live tracking (when out for delivery) →
+                </button>
+              </div>
+            </aside>
+          </div>
+        </main>
+
+        {/* Payment Receipt Modal */}
+        {showReceiptModal && (
+          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-black/5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-[18px] font-extrabold text-[#02060C]">
+                    Payment Receipt
+                  </h3>
+                  <p className="text-[12px] font-medium text-[#686B78]">
+                    {planLabel} • {dateRangeLabel}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowReceiptModal(false)}
+                  aria-label="Close receipt"
+                  className="w-8 h-8 rounded-full bg-[#F4F5F7] hover:bg-[#E5E7EB] flex items-center justify-center text-[#3D4152] font-bold cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-2.5 border-t border-black/10 pt-3.5 text-[13.5px]">
+                {orderItems.map((item) => {
+                  const qty = item.quantity ?? 1;
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <span className="font-semibold text-[#282C3F] truncate">
+                        {qty} × {item.name}
+                      </span>
+                      <span className="font-bold text-[#02060C] shrink-0">
+                        ₹{item.price * qty}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1.5 border-t border-black/10 pt-3 text-[13px] text-[#686B78]">
+                <div className="flex justify-between">
+                  <span>Item Total</span>
+                  <span className="font-semibold text-[#282C3F]">
+                    ₹{itemTotal}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Delivery Fee</span>
+                  <span className="font-semibold text-[#1BA672]">FREE</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>GST &amp; Charges</span>
+                  <span className="font-semibold text-[#282C3F]">
+                    ₹{gstCharges}
+                  </span>
+                </div>
+                <div className="flex justify-between pt-2 border-t border-black/10 text-[15px] font-extrabold text-[#02060C]">
+                  <span>Total Paid</span>
+                  <span>₹{totalPaid}</span>
+                </div>
+              </div>
+
+              <div
+                className="rounded-xl px-3.5 py-2.5 text-[12px] font-bold flex items-center justify-between"
+                style={{ backgroundColor: "#E6F8F1", color: "#138A5B" }}
+              >
+                <span>✓ Payment Successful</span>
+                <span>{orderTime}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowReceiptModal(false)}
+                className="w-full py-3 rounded-xl text-[13.5px] font-extrabold cursor-pointer"
+                style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // LIVE ORDER TRACKING VIEW (Regular Orders + Mess Orders when Out for Delivery)
+  // ============================================================================
+  return (
+    <div className="min-h-screen bg-[#F4F5F7] text-[#02060C] flex flex-col">
+      {renderNavbar()}
 
       {/* Main Content */}
       <main className="flex-1 max-w-[1280px] w-full mx-auto flex flex-col gap-4 pb-8">
@@ -776,7 +1404,13 @@ export default function OrderTracking({
             <div className="flex items-center gap-3.5">
               <button
                 type="button"
-                onClick={onBack}
+                onClick={() => {
+                  if (isMessOrder) {
+                    setMessOutForDelivery(false);
+                  } else {
+                    onBack();
+                  }
+                }}
                 aria-label="Go back"
                 className="w-9 h-9 rounded-full bg-[#F4F5F7] hover:bg-[#E7E9EE] flex items-center justify-center transition cursor-pointer"
               >
@@ -801,21 +1435,31 @@ export default function OrderTracking({
               </div>
             </div>
 
-            <button
-              type="button"
-              aria-label="Order options"
-              className="w-9 h-9 rounded-full border border-black/10 flex items-center justify-center hover:bg-black/5 transition cursor-pointer"
-            >
-              <svg
-                className="w-4 h-4 text-[#3D4152]"
-                viewBox="0 0 24 24"
-                fill="currentColor"
+            {isMessOrder ? (
+              <button
+                type="button"
+                onClick={() => setMessOutForDelivery(false)}
+                className="px-3.5 py-2 rounded-xl border border-black/10 text-[12.5px] font-bold text-[#3D4152] hover:bg-[#F4F5F7] transition cursor-pointer"
               >
-                <circle cx="5" cy="12" r="2" />
-                <circle cx="12" cy="12" r="2" />
-                <circle cx="19" cy="12" r="2" />
-              </svg>
-            </button>
+                ← Back to Meal Schedule
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label="Order options"
+                className="w-9 h-9 rounded-full border border-black/10 flex items-center justify-center hover:bg-black/5 transition cursor-pointer"
+              >
+                <svg
+                  className="w-4 h-4 text-[#3D4152]"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <circle cx="5" cy="12" r="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <circle cx="19" cy="12" r="2" />
+                </svg>
+              </button>
+            )}
           </div>
 
           {/* Map + Floating Status Card */}
@@ -1025,7 +1669,7 @@ export default function OrderTracking({
                   </div>
                 </div>
 
-                {/* Smart Mess Exclusive: Secure Handover Code */}
+                {/* Smart Mess Exclusive: Secure Handover Code (Only shown when out for delivery) */}
                 {isMessOrder && handoverCode && (
                   <div className="mt-4 rounded-2xl bg-[#FFF2E8] border border-[#FFE0CC] px-3.5 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -1221,209 +1865,85 @@ export default function OrderTracking({
           </section>
         </div>
 
-        {/* Smart Add-On Card (Meal-Aware for Mess, Standard for Food Delivery) */}
-        <section className="mx-3 sm:mx-6 bg-white rounded-2xl border border-black/5 shadow-xs px-4 sm:px-6 py-4">
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6 mb-4">
-            <div className="flex items-center gap-3">
-              <span
-                className="w-9 h-9 rounded-xl flex items-center justify-center"
-                style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
-                </svg>
-              </span>
-              <div>
-                <h3 className="text-[16px] font-extrabold text-[#02060C] leading-tight">
-                  Smart Add-On
-                </h3>
-                <p className="text-[12px] font-medium text-[#686B78]">
-                  Add more to your meal in 5 minutes
-                </p>
-              </div>
-            </div>
-
-            <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-extrabold"
-              style={{
-                backgroundColor: "#FFF5EE",
-                borderColor: "#FFD7BA",
-                color: "#FF5200",
-              }}
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-              <span>
-                {mins}:{secs}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 border-b border-black/5">
-              <button
-                type="button"
-                onClick={() => setActiveTab("same")}
-                className={`px-3.5 py-2 text-[13px] font-bold rounded-t-lg border-b-2 transition cursor-pointer ${
-                  activeTab === "same"
-                    ? "bg-[#FFF5EE] text-[#FF5200] border-[#FF5200]"
-                    : "text-[#686B78] border-transparent hover:text-[#02060C]"
-                }`}
-              >
-                Same Restaurant
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("route")}
-                className={`px-3.5 py-2 text-[13px] font-bold rounded-t-lg border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === "route"
-                    ? "bg-[#FFF5EE] text-[#FF5200] border-[#FF5200]"
-                    : "text-[#686B78] border-transparent hover:text-[#02060C]"
-                }`}
-              >
-                <span>On Your Route</span>
+        {/* Smart Add-On Card (Hidden for Mess Plan orders) */}
+        {!isMessOrder && (
+          <section className="mx-3 sm:mx-6 bg-white rounded-2xl border border-black/5 shadow-xs px-4 sm:px-6 py-4">
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6 mb-4">
+              <div className="flex items-center gap-3">
                 <span
-                  className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider leading-none"
-                  style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                  className="w-9 h-9 rounded-xl flex items-center justify-center"
+                  style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
                 >
-                  NEW
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
+                  </svg>
                 </span>
-              </button>
-            </div>
-          </div>
-
-          {activeTab === "same" ? (
-            isMessOrder ? (
-              /* Smart Mess Meal-Specific Recommendation Bands */
-              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
-                <div className="flex-1 space-y-3">
-                  {visibleMessRecommendationGroups.map((group) => (
-                    <div
-                      key={group.slot}
-                      className="rounded-2xl p-3 border"
-                      style={{
-                        backgroundColor: group.bgColor,
-                        borderColor: group.borderColor,
-                      }}
-                    >
-                      <div className="flex items-center gap-2 mb-2.5 px-1">
-                        <span
-                          className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: group.iconBg }}
-                        >
-                          {renderSlotIcon(group.slot)}
-                        </span>
-                        <h4
-                          className="text-[14px] font-extrabold tracking-tight"
-                          style={{ color: group.titleColor }}
-                        >
-                          {group.title}
-                        </h4>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                        {group.items.map((addon) => {
-                          const qty = quantities[addon.id] || 0;
-                          return (
-                            <div
-                              key={addon.id}
-                              className="flex items-center justify-between gap-2 p-2 rounded-xl border border-black/8 bg-white hover:border-[#FF5200]/40 transition"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <img
-                                  src={addon.image}
-                                  alt={addon.name}
-                                  className="w-12 h-12 rounded-lg object-cover shrink-0 bg-[#F4F5F7]"
-                                />
-                                <div className="min-w-0">
-                                  <div className="text-[12.5px] font-extrabold text-[#02060C] truncate">
-                                    {addon.name}
-                                  </div>
-                                  <div className="text-[10.5px] font-medium text-[#686B78] truncate">
-                                    {addon.subtitle}
-                                  </div>
-                                  <div className="text-[12.5px] font-extrabold text-[#02060C] mt-0.5">
-                                    ₹{addon.price}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {qty === 0 ? (
-                                <button
-                                  type="button"
-                                  onClick={() => updateQty(addon.id, 1)}
-                                  className="shrink-0 px-2.5 py-1 rounded-lg border text-[11.5px] font-extrabold hover:bg-[#FFF5EE] transition cursor-pointer"
-                                  style={{
-                                    borderColor: "#FF5200",
-                                    color: "#FF5200",
-                                  }}
-                                >
-                                  + Add
-                                </button>
-                              ) : (
-                                <div
-                                  className="shrink-0 flex items-center gap-1 px-1.5 py-1 rounded-lg text-white text-[11.5px] font-extrabold"
-                                  style={{
-                                    backgroundColor: "#FF5200",
-                                    color: "#FFFFFF",
-                                  }}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => updateQty(addon.id, -1)}
-                                    className="cursor-pointer px-1"
-                                  >
-                                    −
-                                  </button>
-                                  <span>{qty}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => updateQty(addon.id, 1)}
-                                    className="cursor-pointer px-1"
-                                  >
-                                    +
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
+                <div>
+                  <h3 className="text-[16px] font-extrabold text-[#02060C] leading-tight">
+                    Smart Add-On
+                  </h3>
+                  <p className="text-[12px] font-medium text-[#686B78]">
+                    Add more to your meal in 5 minutes
+                  </p>
                 </div>
+              </div>
 
-                <div className="flex items-center justify-between xl:flex-col xl:items-center xl:justify-center gap-2 shrink-0 xl:w-[205px] xl:pl-3">
-                  <div className="xl:text-center">
-                    <div className="text-[13px] text-[#3D4152] font-medium">
-                      Extra delivery fee:{" "}
-                      <strong className="text-[#02060C]">₹0</strong>
-                    </div>
-                    <div className="text-[11px] text-[#686B78]">
-                      GST included
-                    </div>
-                  </div>
+              <div
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-extrabold"
+                style={{
+                  backgroundColor: "#FFF5EE",
+                  borderColor: "#FFD7BA",
+                  color: "#FF5200",
+                }}
+              >
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                <span>
+                  {mins}:{secs}
+                </span>
+              </div>
 
-                  <button
-                    type="button"
-                    onClick={handleConfirmAddItems}
-                    className="w-auto xl:w-full px-5 py-3 rounded-xl text-[13.5px] font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer"
+              <div className="flex items-center gap-2 border-b border-black/5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("same")}
+                  className={`px-3.5 py-2 text-[13px] font-bold rounded-t-lg border-b-2 transition cursor-pointer ${
+                    activeTab === "same"
+                      ? "bg-[#FFF5EE] text-[#FF5200] border-[#FF5200]"
+                      : "text-[#686B78] border-transparent hover:text-[#02060C]"
+                  }`}
+                >
+                  Same Restaurant
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("route")}
+                  className={`px-3.5 py-2 text-[13px] font-bold rounded-t-lg border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === "route"
+                      ? "bg-[#FFF5EE] text-[#FF5200] border-[#FF5200]"
+                      : "text-[#686B78] border-transparent hover:text-[#02060C]"
+                  }`}
+                >
+                  <span>On Your Route</span>
+                  <span
+                    className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider leading-none"
                     style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
                   >
-                    {addOnCount > 0
-                      ? `Add ${addOnCount} ${addOnCount === 1 ? "Item" : "Items"} (₹${addOnTotal})`
-                      : "Add Items & Continue"}
-                  </button>
-                </div>
+                    NEW
+                  </span>
+                </button>
               </div>
-            ) : (
-              /* Regular Food Delivery Smart Add-Ons */
+            </div>
+
+            {activeTab === "same" ? (
               <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
                   {visibleAddOns.map((addon) => {
@@ -1514,245 +2034,240 @@ export default function OrderTracking({
                   </button>
                 </div>
               </div>
-            )
-          ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-              {/* Left: Restaurants on your route list */}
-              <div className="xl:col-span-9 space-y-3">
-                <div className="flex items-start gap-2.5 mb-2">
-                  <span
-                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                    style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
+            ) : (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                <div className="xl:col-span-9 space-y-3">
+                  <div className="flex items-start gap-2.5 mb-2">
+                    <span
+                      className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5"
+                      style={{ backgroundColor: "#FFF0E6", color: "#FF5200" }}
                     >
-                      <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
-                      <circle cx="12" cy="11" r="2" />
-                    </svg>
-                  </span>
-                  <div>
-                    <h4 className="text-[15px] font-extrabold text-[#02060C] leading-tight">
-                      Restaurants on your route
-                    </h4>
-                    <p className="text-[12px] font-medium text-[#686B78] mt-0.5">
-                      Add items from nearby restaurants along the delivery path.
-                    </p>
-                  </div>
-                </div>
-
-                {ROUTE_RESTAURANTS.map((rest) => (
-                  <div
-                    key={rest.id}
-                    className="rounded-2xl border border-black/10 bg-white p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs"
-                  >
-                    {/* Restaurant Info */}
-                    <div className="flex items-center gap-3 min-w-[215px]">
-                      <div
-                        className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0 font-extrabold text-center leading-tight px-1.5 text-[11px] shadow-xs"
-                        style={{
-                          backgroundColor: rest.logoBg,
-                          color: rest.logoTextColor,
-                        }}
+                      <svg
+                        className="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
                       >
-                        {rest.logoType === "coffee" ? (
-                          <svg
-                            className="w-7 h-7"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                          >
-                            <path d="M18 8h1a4 4 0 0 1 0 8h-1v1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8h14zm0 6h1a2 2 0 0 0 0-4h-1v4zM8 3h1.5v3H8V3zm3.5 0H13v3h-1.5V3z" />
-                          </svg>
-                        ) : (
-                          rest.logoLabel
-                        )}
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="text-[14px] font-extrabold text-[#02060C] truncate">
-                          {rest.name}
-                        </div>
-                        <div className="text-[11px] font-medium text-[#686B78] truncate">
-                          {rest.cuisines}
-                        </div>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10.5px] font-extrabold text-white"
-                            style={{
-                              backgroundColor: "#1BA672",
-                              color: "#FFFFFF",
-                            }}
-                          >
-                            ★ {rest.rating}
-                          </span>
-                          <span className="text-[11px] font-medium text-[#686B78]">
-                            {rest.reviews}
-                          </span>
-                        </div>
-                      </div>
+                        <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
+                        <circle cx="12" cy="11" r="2" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h4 className="text-[15px] font-extrabold text-[#02060C] leading-tight">
+                        Restaurants on your route
+                      </h4>
+                      <p className="text-[12px] font-medium text-[#686B78] mt-0.5">
+                        Add items from nearby restaurants along the delivery path.
+                      </p>
                     </div>
+                  </div>
 
-                    {/* 3 Food Items */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
-                      {rest.items.map((item) => {
-                        const qty = quantities[item.id] || 0;
-                        return (
-                          <div
-                            key={item.id}
-                            className="flex items-center gap-2.5 min-w-0"
-                          >
-                            <img
-                              src={item.image}
-                              alt={item.name}
-                              className="w-13 h-13 rounded-xl object-cover shrink-0 bg-[#F4F5F7]"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="text-[12.5px] font-bold text-[#02060C] truncate">
-                                {item.name}
-                              </div>
-                              <div className="flex items-center justify-between gap-2 mt-1">
-                                <span className="text-[13px] font-extrabold text-[#02060C]">
-                                  ₹{item.price}
-                                </span>
+                  {ROUTE_RESTAURANTS.map((rest) => (
+                    <div
+                      key={rest.id}
+                      className="rounded-2xl border border-black/10 bg-white p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs"
+                    >
+                      <div className="flex items-center gap-3 min-w-[215px]">
+                        <div
+                          className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0 font-extrabold text-center leading-tight px-1.5 text-[11px] shadow-xs"
+                          style={{
+                            backgroundColor: rest.logoBg,
+                            color: rest.logoTextColor,
+                          }}
+                        >
+                          {rest.logoType === "coffee" ? (
+                            <svg
+                              className="w-7 h-7"
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                            >
+                              <path d="M18 8h1a4 4 0 0 1 0 8h-1v1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8h14zm0 6h1a2 2 0 0 0 0-4h-1v4zM8 3h1.5v3H8V3zm3.5 0H13v3h-1.5V3z" />
+                            </svg>
+                          ) : (
+                            rest.logoLabel
+                          )}
+                        </div>
 
-                                {qty === 0 ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => updateQty(item.id, 1)}
-                                    className="px-2.5 py-1 rounded-lg border text-[11.5px] font-extrabold hover:bg-[#FFF5EE] transition cursor-pointer"
-                                    style={{
-                                      borderColor: "#FF5200",
-                                      color: "#FF5200",
-                                    }}
-                                  >
-                                    + Add
-                                  </button>
-                                ) : (
-                                  <div
-                                    className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-white text-[11.5px] font-extrabold"
-                                    style={{
-                                      backgroundColor: "#FF5200",
-                                      color: "#FFFFFF",
-                                    }}
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => updateQty(item.id, -1)}
-                                      className="cursor-pointer px-0.5"
-                                    >
-                                      −
-                                    </button>
-                                    <span>{qty}</span>
+                        <div className="min-w-0">
+                          <div className="text-[14px] font-extrabold text-[#02060C] truncate">
+                            {rest.name}
+                          </div>
+                          <div className="text-[11px] font-medium text-[#686B78] truncate">
+                            {rest.cuisines}
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10.5px] font-extrabold text-white"
+                              style={{
+                                backgroundColor: "#1BA672",
+                                color: "#FFFFFF",
+                              }}
+                            >
+                              ★ {rest.rating}
+                            </span>
+                            <span className="text-[11px] font-medium text-[#686B78]">
+                              {rest.reviews}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+                        {rest.items.map((item) => {
+                          const qty = quantities[item.id] || 0;
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex items-center gap-2.5 min-w-0"
+                            >
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="w-13 h-13 rounded-xl object-cover shrink-0 bg-[#F4F5F7]"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[12.5px] font-bold text-[#02060C] truncate">
+                                  {item.name}
+                                </div>
+                                <div className="flex items-center justify-between gap-2 mt-1">
+                                  <span className="text-[13px] font-extrabold text-[#02060C]">
+                                    ₹{item.price}
+                                  </span>
+
+                                  {qty === 0 ? (
                                     <button
                                       type="button"
                                       onClick={() => updateQty(item.id, 1)}
-                                      className="cursor-pointer px-0.5"
+                                      className="px-2.5 py-1 rounded-lg border text-[11.5px] font-extrabold hover:bg-[#FFF5EE] transition cursor-pointer"
+                                      style={{
+                                        borderColor: "#FF5200",
+                                        color: "#FF5200",
+                                      }}
                                     >
-                                      +
+                                      + Add
                                     </button>
-                                  </div>
-                                )}
+                                  ) : (
+                                    <div
+                                      className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-white text-[11.5px] font-extrabold"
+                                      style={{
+                                        backgroundColor: "#FF5200",
+                                        color: "#FFFFFF",
+                                      }}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() => updateQty(item.id, -1)}
+                                        className="cursor-pointer px-0.5"
+                                      >
+                                        −
+                                      </button>
+                                      <span>{qty}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => updateQty(item.id, 1)}
+                                        className="cursor-pointer px-0.5"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
 
-                    {/* Route Distance Badge */}
-                    <div className="flex lg:flex-col items-center lg:items-end justify-between gap-1 shrink-0 lg:pl-2">
-                      <span
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold"
-                        style={{
-                          backgroundColor: "#E6F8F1",
-                          color: "#138A5B",
-                        }}
-                      >
-                        <svg
-                          className="w-3 h-3"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.4"
+                      <div className="flex lg:flex-col items-center lg:items-end justify-between gap-1 shrink-0 lg:pl-2">
+                        <span
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                          style={{
+                            backgroundColor: "#E6F8F1",
+                            color: "#138A5B",
+                          }}
                         >
-                          <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
-                          <circle cx="12" cy="11" r="2" />
-                        </svg>
-                        On your route
+                          <svg
+                            className="w-3 h-3"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                          >
+                            <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
+                            <circle cx="12" cy="11" r="2" />
+                          </svg>
+                          On your route
+                        </span>
+                        <span className="text-[11px] font-medium text-[#686B78]">
+                          {rest.distance} | {rest.extraTime}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="xl:col-span-3 rounded-2xl border border-black/10 bg-white p-4 space-y-4">
+                  <div>
+                    <div className="text-[14px] text-[#02060C] font-semibold">
+                      Extra delivery fee:{" "}
+                      <strong className="font-extrabold">₹0</strong>
+                    </div>
+                    <div className="text-[12px] text-[#686B78] mt-0.5">
+                      GST included
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleConfirmAddItems}
+                      className="mt-3 w-full py-3 px-4 rounded-xl text-[13.5px] font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer flex items-center justify-center gap-1.5"
+                      style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                    >
+                      <span>
+                        {addOnCount > 0
+                          ? `Add ${addOnCount} ${addOnCount === 1 ? "Item" : "Items"} (₹${addOnTotal})`
+                          : "Add Items & Continue"}
                       </span>
-                      <span className="text-[11px] font-medium text-[#686B78]">
-                        {rest.distance} | {rest.extraTime}
+                      <span>›</span>
+                    </button>
+                  </div>
+
+                  <div
+                    className="rounded-xl p-3.5 border border-[#FFE4CC]"
+                    style={{ backgroundColor: "#FFF7F0" }}
+                  >
+                    <div className="flex items-center gap-2 mb-2.5">
+                      <span
+                        className="w-5 h-5 rounded-full flex items-center justify-center text-[11px]"
+                        style={{ backgroundColor: "#FFE4CC", color: "#FF5200" }}
+                      >
+                        ★
+                      </span>
+                      <span className="text-[13px] font-extrabold text-[#02060C]">
+                        Why add from nearby?
                       </span>
                     </div>
-                  </div>
-                ))}
-              </div>
 
-              {/* Right Sidebar: Fee, CTA, and Why add from nearby? */}
-              <div className="xl:col-span-3 rounded-2xl border border-black/10 bg-white p-4 space-y-4">
-                <div>
-                  <div className="text-[14px] text-[#02060C] font-semibold">
-                    Extra delivery fee:{" "}
-                    <strong className="font-extrabold">₹0</strong>
+                    <ul className="space-y-2 text-[12px] font-medium text-[#282C3F]">
+                      <li className="flex items-center gap-2">
+                        <span className="text-[#1BA672] font-bold">✓</span>
+                        <span>No extra delivery charge</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span className="text-[#1BA672] font-bold">✓</span>
+                        <span>Same delivery partner</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span className="text-[#1BA672] font-bold">✓</span>
+                        <span>Faster &amp; eco-friendly</span>
+                      </li>
+                    </ul>
                   </div>
-                  <div className="text-[12px] text-[#686B78] mt-0.5">
-                    GST included
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleConfirmAddItems}
-                    className="mt-3 w-full py-3 px-4 rounded-xl text-[13.5px] font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer flex items-center justify-center gap-1.5"
-                    style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
-                  >
-                    <span>
-                      {addOnCount > 0
-                        ? `Add ${addOnCount} ${addOnCount === 1 ? "Item" : "Items"} (₹${addOnTotal})`
-                        : "Add Items & Continue"}
-                    </span>
-                    <span>›</span>
-                  </button>
-                </div>
-
-                <div
-                  className="rounded-xl p-3.5 border border-[#FFE4CC]"
-                  style={{ backgroundColor: "#FFF7F0" }}
-                >
-                  <div className="flex items-center gap-2 mb-2.5">
-                    <span
-                      className="w-5 h-5 rounded-full flex items-center justify-center text-[11px]"
-                      style={{ backgroundColor: "#FFE4CC", color: "#FF5200" }}
-                    >
-                      ★
-                    </span>
-                    <span className="text-[13px] font-extrabold text-[#02060C]">
-                      Why add from nearby?
-                    </span>
-                  </div>
-
-                  <ul className="space-y-2 text-[12px] font-medium text-[#282C3F]">
-                    <li className="flex items-center gap-2">
-                      <span className="text-[#1BA672] font-bold">✓</span>
-                      <span>No extra delivery charge</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="text-[#1BA672] font-bold">✓</span>
-                      <span>Same delivery partner</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="text-[#1BA672] font-bold">✓</span>
-                      <span>Faster &amp; eco-friendly</span>
-                    </li>
-                  </ul>
                 </div>
               </div>
-            </div>
-          )}
-        </section>
+            )}
+          </section>
+        )}
 
         {/* Bottom 2-Column Section: Order Details + More from Restaurant */}
         <section className="mx-3 sm:mx-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
