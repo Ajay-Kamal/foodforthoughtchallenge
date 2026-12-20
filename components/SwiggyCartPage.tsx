@@ -29,6 +29,7 @@ interface RouteRestaurant {
 interface SwiggyCartPageProps {
   restaurantName: string;
   items: TrackedOrderItem[];
+  isMessPlan?: boolean;
   onBack: () => void;
   onChangeQty: (id: string | number, delta: number) => void;
   onAddSmartItem: (item: TrackedOrderItem) => void;
@@ -201,6 +202,7 @@ const MEAL_TABS = ["Same Restaurant", "On Your Route"] as const;
 export default function SwiggyCartPage({
   restaurantName,
   items,
+  isMessPlan = false,
   onBack,
   onChangeQty,
   onAddSmartItem,
@@ -218,6 +220,15 @@ export default function SwiggyCartPage({
   const [cookingNote, setCookingNote] = useState("");
   const [couponApplied, setCouponApplied] = useState(false);
   const [billExpanded, setBillExpanded] = useState(false);
+
+  const isMessOrder =
+    isMessPlan ||
+    items.some(
+      (item) =>
+        String(item.id).startsWith("mess-") ||
+        item.restaurant?.toLowerCase().includes("smart mess") ||
+        item.name?.toLowerCase().includes("mess plan"),
+    );
 
   const itemTotal = items.reduce(
     (sum, item) => sum + item.price * (item.quantity ?? 1),
@@ -391,298 +402,300 @@ export default function SwiggyCartPage({
           )}
         </section>
 
-        {/* 2. COMPLETE YOUR MEAL / SMART ADD-ONS (No Time Limit) */}
-        <section className="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-black/5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[12px] font-extrabold tracking-[0.12em] text-[#686B78] uppercase">
-              COMPLETE YOUR MEAL · SMART ADD-ONS
-            </h2>
-            <span
-              className="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{ backgroundColor: "#E6F8F1", color: "#138A5B" }}
-            >
-              ₹0 extra delivery fee
-            </span>
-          </div>
+        {/* 2. COMPLETE YOUR MEAL / SMART ADD-ONS (Hidden for Mess Plan orders) */}
+        {!isMessOrder && (
+          <section className="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-black/5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[12px] font-extrabold tracking-[0.12em] text-[#686B78] uppercase">
+                COMPLETE YOUR MEAL · SMART ADD-ONS
+              </h2>
+              <span
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                style={{ backgroundColor: "#E6F8F1", color: "#138A5B" }}
+              >
+                ₹0 extra delivery fee
+              </span>
+            </div>
 
-        {/* 2-Option Segmented Pill Tabs */}
-<div className="grid grid-cols-2 bg-[#F4F5F7] p-1 rounded-full gap-1">
-  {MEAL_TABS.map((tab) => {
-    const active = mealTab === tab;
-    return (
-      <button
-        key={tab}
-        type="button"
-        onClick={() => setMealTab(tab)}
-        className="py-2.5 px-3 rounded-full text-[13.5px] font-bold transition cursor-pointer flex items-center justify-center gap-2"
-        style={
-          active
-            ? { backgroundColor: "#02060C", color: "#FFFFFF" }
-            : { backgroundColor: "transparent", color: "#282C3F" }
-        }
-      >
-        <span>{tab}</span>
-        {tab === "On Your Route" && (
-          <span
-            className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider leading-none shadow-2xs"
-            style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
-          >
-            NEW
-          </span>
-        )}
-      </button>
-    );
-  })}
-</div>
-
-          {/* Option 1: Same Restaurant */}
-          {mealTab === "Same Restaurant" ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-              {SAME_RESTAURANT_ITEMS.map((addon) => {
-                const qty = getItemQty(addon.id);
+            {/* 2-Option Segmented Pill Tabs */}
+            <div className="grid grid-cols-2 bg-[#F4F5F7] p-1 rounded-full gap-1">
+              {MEAL_TABS.map((tab) => {
+                const active = mealTab === tab;
                 return (
-                  <div key={addon.id} className="flex flex-col">
-                    <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#F4F5F7]">
-                      <img
-                        src={addon.image}
-                        alt={addon.name}
-                        className="w-full h-full object-cover"
-                      />
-                      {qty === 0 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onAddSmartItem({
-                              id: addon.id,
-                              name: addon.name,
-                              restaurant: restaurantName,
-                              price: addon.price,
-                              image: addon.image,
-                              quantity: 1,
-                            })
-                          }
-                          aria-label={`Add ${addon.name}`}
-                          className="absolute top-2 right-2 w-8 h-8 rounded-xl bg-white shadow-md border border-black/10 flex items-center justify-center hover:scale-105 transition cursor-pointer"
-                          style={{ backgroundColor: "#FFFFFF", color: "#1BA672" }}
-                        >
-                          <svg
-                            width="15"
-                            height="15"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.8"
-                            strokeLinecap="round"
-                          >
-                            <line x1="12" y1="5" x2="12" y2="19" />
-                            <line x1="5" y1="12" x2="19" y2="12" />
-                          </svg>
-                        </button>
-                      ) : (
-                        <div
-                          className="absolute top-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-xl shadow-md border border-black/10 text-[12px] font-extrabold"
-                          style={{ backgroundColor: "#FFFFFF", color: "#1BA672" }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onChangeQty(addon.id, -1)}
-                            className="cursor-pointer px-0.5 leading-none"
-                          >
-                            −
-                          </button>
-                          <span className="text-[#02060C]">{qty}</span>
-                          <button
-                            type="button"
-                            onClick={() => onChangeQty(addon.id, 1)}
-                            className="cursor-pointer px-0.5 leading-none"
-                          >
-                            +
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-2 flex items-start gap-1.5">
-                      <span className="mt-0.5 w-3.5 h-3.5 rounded-xs border border-[#1BA672] flex items-center justify-center shrink-0">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#1BA672]" />
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setMealTab(tab)}
+                    className="py-2.5 px-3 rounded-full text-[13.5px] font-bold transition cursor-pointer flex items-center justify-center gap-2"
+                    style={
+                      active
+                        ? { backgroundColor: "#02060C", color: "#FFFFFF" }
+                        : { backgroundColor: "transparent", color: "#282C3F" }
+                    }
+                  >
+                    <span>{tab}</span>
+                    {tab === "On Your Route" && (
+                      <span
+                        className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider leading-none shadow-2xs"
+                        style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+                      >
+                        NEW
                       </span>
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-[#02060C] leading-snug line-clamp-2">
-                          {addon.name}
-                        </div>
-                        <div className="text-[13.5px] font-extrabold text-[#282C3F] mt-1">
-                          ₹{addon.price}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                    )}
+                  </button>
                 );
               })}
             </div>
-          ) : (
-            /* Option 2: On Your Route */
-            <div className="space-y-3">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: "#FFF1EB", color: "#FF5200" }}
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                </span>
-                <div>
-                  <div className="text-[14px] font-bold text-[#02060C]">
-                    Restaurants on your route
-                  </div>
-                  <div className="text-[12px] text-[#686B78]">
-                    Add items from nearby spots along your delivery path with ₹0 extra delivery fee.
-                  </div>
-                </div>
-              </div>
 
-              {ROUTE_RESTAURANTS.map((rest) => (
-                <div
-                  key={rest.id}
-                  className="rounded-xl border border-black/8 bg-[#FAFAFC] p-3.5 space-y-3"
-                >
-                  {/* Restaurant Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center text-[13px] font-extrabold shrink-0"
-                        style={{
-                          backgroundColor: rest.logoBg,
-                          color: rest.logoTextColor,
-                        }}
-                      >
-                        {rest.logoLabel}
-                      </div>
-                      <div>
-                        <div className="text-[14px] font-bold text-[#02060C]">
-                          {rest.name}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#686B78] mt-0.5">
-                          <span
-                            className="px-1.5 py-0.5 rounded text-[10.5px] font-bold"
-                            style={{
-                              backgroundColor: "#1BA672",
-                              color: "#FFFFFF",
-                            }}
+            {/* Option 1: Same Restaurant */}
+            {mealTab === "Same Restaurant" ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                {SAME_RESTAURANT_ITEMS.map((addon) => {
+                  const qty = getItemQty(addon.id);
+                  return (
+                    <div key={addon.id} className="flex flex-col">
+                      <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#F4F5F7]">
+                        <img
+                          src={addon.image}
+                          alt={addon.name}
+                          className="w-full h-full object-cover"
+                        />
+                        {qty === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onAddSmartItem({
+                                id: addon.id,
+                                name: addon.name,
+                                restaurant: restaurantName,
+                                price: addon.price,
+                                image: addon.image,
+                                quantity: 1,
+                              })
+                            }
+                            aria-label={`Add ${addon.name}`}
+                            className="absolute top-2 right-2 w-8 h-8 rounded-xl bg-white shadow-md border border-black/10 flex items-center justify-center hover:scale-105 transition cursor-pointer"
+                            style={{ backgroundColor: "#FFFFFF", color: "#1BA672" }}
                           >
-                            ★ {rest.rating}
-                          </span>
-                          <span>{rest.reviews}</span>
-                          <span>• {rest.cuisines}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                        style={{ backgroundColor: "#E6F8F1", color: "#138A5B" }}
-                      >
-                        On your route
-                      </span>
-                      <span className="text-[11px] font-semibold text-[#686B78]">
-                        {rest.distance} | {rest.extraTime}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Restaurant Items */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {rest.items.map((item) => {
-                      const qty = getItemQty(item.id);
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-black/8 bg-white p-2"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={item.image}
-                              alt={item.name}
-                              className="w-12 h-12 rounded-lg object-cover shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <div className="text-[12.5px] font-semibold text-[#02060C] truncate">
-                                {item.name}
-                              </div>
-                              <div className="text-[12.5px] font-extrabold text-[#282C3F]">
-                                ₹{item.price}
-                              </div>
-                            </div>
-                          </div>
-
-                          {qty === 0 ? (
+                            <svg
+                              width="15"
+                              height="15"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.8"
+                              strokeLinecap="round"
+                            >
+                              <line x1="12" y1="5" x2="12" y2="19" />
+                              <line x1="5" y1="12" x2="19" y2="12" />
+                            </svg>
+                          </button>
+                        ) : (
+                          <div
+                            className="absolute top-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-xl shadow-md border border-black/10 text-[12px] font-extrabold"
+                            style={{ backgroundColor: "#FFFFFF", color: "#1BA672" }}
+                          >
                             <button
                               type="button"
-                              onClick={() =>
-                                onAddSmartItem({
-                                  id: item.id,
-                                  name: item.name,
-                                  restaurant: rest.name,
-                                  price: item.price,
-                                  image: item.image,
-                                  quantity: 1,
-                                })
-                              }
-                              className="shrink-0 px-2.5 py-1 rounded-lg border text-[12px] font-bold cursor-pointer transition hover:opacity-90"
-                              style={{
-                                borderColor: "#FF5200",
-                                backgroundColor: "#FFF5EE",
-                                color: "#FF5200",
-                              }}
+                              onClick={() => onChangeQty(addon.id, -1)}
+                              className="cursor-pointer px-0.5 leading-none"
                             >
-                              + Add
+                              −
                             </button>
-                          ) : (
-                            <div
-                              className="shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[12px] font-extrabold"
-                              style={{
-                                borderColor: "#1BA672",
-                                backgroundColor: "#E6F8F1",
-                                color: "#1BA672",
-                              }}
+                            <span className="text-[#02060C]">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => onChangeQty(addon.id, 1)}
+                              className="cursor-pointer px-0.5 leading-none"
                             >
-                              <button
-                                type="button"
-                                onClick={() => onChangeQty(item.id, -1)}
-                                className="cursor-pointer"
-                              >
-                                −
-                              </button>
-                              <span className="text-[#02060C]">{qty}</span>
-                              <button
-                                type="button"
-                                onClick={() => onChangeQty(item.id, 1)}
-                                className="cursor-pointer"
-                              >
-                                +
-                              </button>
-                            </div>
-                          )}
+                              +
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-2 flex items-start gap-1.5">
+                        <span className="mt-0.5 w-3.5 h-3.5 rounded-xs border border-[#1BA672] flex items-center justify-center shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#1BA672]" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-[#02060C] leading-snug line-clamp-2">
+                            {addon.name}
+                          </div>
+                          <div className="text-[13.5px] font-extrabold text-[#282C3F] mt-1">
+                            ₹{addon.price}
+                          </div>
                         </div>
-                      );
-                    })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Option 2: On Your Route */
+              <div className="space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: "#FFF1EB", color: "#FF5200" }}
+                  >
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                  </span>
+                  <div>
+                    <div className="text-[14px] font-bold text-[#02060C]">
+                      Restaurants on your route
+                    </div>
+                    <div className="text-[12px] text-[#686B78]">
+                      Add items from nearby spots along your delivery path with ₹0 extra delivery fee.
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
+
+                {ROUTE_RESTAURANTS.map((rest) => (
+                  <div
+                    key={rest.id}
+                    className="rounded-xl border border-black/8 bg-[#FAFAFC] p-3.5 space-y-3"
+                  >
+                    {/* Restaurant Header */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className="w-10 h-10 rounded-xl flex items-center justify-center text-[13px] font-extrabold shrink-0"
+                          style={{
+                            backgroundColor: rest.logoBg,
+                            color: rest.logoTextColor,
+                          }}
+                        >
+                          {rest.logoLabel}
+                        </div>
+                        <div>
+                          <div className="text-[14px] font-bold text-[#02060C]">
+                            {rest.name}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#686B78] mt-0.5">
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[10.5px] font-bold"
+                              style={{
+                                backgroundColor: "#1BA672",
+                                color: "#FFFFFF",
+                              }}
+                            >
+                              ★ {rest.rating}
+                            </span>
+                            <span>{rest.reviews}</span>
+                            <span>• {rest.cuisines}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                          style={{ backgroundColor: "#E6F8F1", color: "#138A5B" }}
+                        >
+                          On your route
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#686B78]">
+                          {rest.distance} | {rest.extraTime}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Restaurant Items */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {rest.items.map((item) => {
+                        const qty = getItemQty(item.id);
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-black/8 bg-white p-2"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="w-12 h-12 rounded-lg object-cover shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-[12.5px] font-semibold text-[#02060C] truncate">
+                                  {item.name}
+                                </div>
+                                <div className="text-[12.5px] font-extrabold text-[#282C3F]">
+                                  ₹{item.price}
+                                </div>
+                              </div>
+                            </div>
+
+                            {qty === 0 ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onAddSmartItem({
+                                    id: item.id,
+                                    name: item.name,
+                                    restaurant: rest.name,
+                                    price: item.price,
+                                    image: item.image,
+                                    quantity: 1,
+                                  })
+                                }
+                                className="shrink-0 px-2.5 py-1 rounded-lg border text-[12px] font-bold cursor-pointer transition hover:opacity-90"
+                                style={{
+                                  borderColor: "#FF5200",
+                                  backgroundColor: "#FFF5EE",
+                                  color: "#FF5200",
+                                }}
+                              >
+                                + Add
+                              </button>
+                            ) : (
+                              <div
+                                className="shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[12px] font-extrabold"
+                                style={{
+                                  borderColor: "#1BA672",
+                                  backgroundColor: "#E6F8F1",
+                                  color: "#1BA672",
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => onChangeQty(item.id, -1)}
+                                  className="cursor-pointer"
+                                >
+                                  −
+                                </button>
+                                <span className="text-[#02060C]">{qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => onChangeQty(item.id, 1)}
+                                  className="cursor-pointer"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* 3. SAVINGS CORNER */}
         <section className="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-black/5">

@@ -5,6 +5,7 @@ import type { TrackedOrderItem } from "./OrderTracking";
 
 export type MealPlanType = "today" | "weekly" | "monthly";
 export type MealSlot = "Breakfast" | "Lunch" | "Dinner";
+export type DietaryPreference = "veg" | "both";
 
 interface MealSlotConfig {
   slot: MealSlot;
@@ -41,6 +42,58 @@ const MEAL_SLOTS: MealSlotConfig[] = [
   },
 ];
 
+const MEAL_SLOT_ORDER: MealSlot[] = ["Breakfast", "Lunch", "Dinner"];
+
+function sortMealSlots(slots: MealSlot[]): MealSlot[] {
+  return MEAL_SLOT_ORDER.filter((slot) => slots.includes(slot));
+}
+
+// Plan-specific whole-plan budget settings
+const PLAN_BUDGET_CONFIG: Record<
+  MealPlanType,
+  {
+    label: string;
+    statLabel: string;
+    days: number;
+    discount: number;
+    presets: number[];
+    defaultBudget: number;
+    minBudget: number;
+    maxBudget: number;
+  }
+> = {
+  today: {
+    label: "Today's plan budget (₹)",
+    statLabel: "Today's Food Budget",
+    days: 1,
+    discount: 0,
+    presets: [100, 150, 250],
+    defaultBudget: 150,
+    minBudget: 40,
+    maxBudget: 1500,
+  },
+  weekly: {
+    label: "Weekly plan budget (₹)",
+    statLabel: "Weekly Food Budget",
+    days: 7,
+    discount: 0.1,
+    presets: [700, 1000, 1500],
+    defaultBudget: 1000,
+    minBudget: 250,
+    maxBudget: 10000,
+  },
+  monthly: {
+    label: "Monthly plan budget (₹)",
+    statLabel: "Monthly Food Budget",
+    days: 30,
+    discount: 0.2,
+    presets: [2500, 3000, 4500],
+    defaultBudget: 3000,
+    minBudget: 1000,
+    maxBudget: 30000,
+  },
+};
+
 interface SavedMessPlan {
   planType: MealPlanType;
   startDate: string; // YYYY-MM-DD
@@ -49,7 +102,8 @@ interface SavedMessPlan {
   selectedMeals: MealSlot[];
   mealTimes: Record<MealSlot, string>; // student-chosen HH:mm per slot
   address: string;
-  mealBudget: number;
+  mealBudget: number; // whole-plan budget in ₹ (today / 7-day / 30-day)
+  dietaryPreference: DietaryPreference;
 }
 
 interface MessMeal {
@@ -361,6 +415,17 @@ const MEAL_SECTIONS: MealSection[] = [
           "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=320&q=80",
       },
       {
+        id: "mess-aloo-gobi-roti",
+        name: "Aloo Gobi & 4 Tawa Roti",
+        restaurant: "Homestyle Tiffins",
+        subtitle: "Homely dinner",
+        price: 79,
+        isVeg: true,
+        slot: "Dinner",
+        image:
+          "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=320&q=80",
+      },
+      {
         id: "mess-egg-curry-roti",
         name: "Egg Curry & 3 Roti",
         restaurant: "Campus Protein Kitchen",
@@ -386,7 +451,7 @@ const MEAL_SECTIONS: MealSection[] = [
   },
 ];
 
-// Mon (0) to Sun (6) default weekly menu
+// Mon (0) to Sun (6) default weekly menu — unique dish every day
 const INITIAL_WEEK_SCHEDULE: DayMealPlan[] = [
   {
     enabled: true,
@@ -440,15 +505,209 @@ const INITIAL_WEEK_SCHEDULE: DayMealPlan[] = [
     enabled: true,
     meals: {
       Breakfast: "mess-chole-bhature",
-      Lunch: "mess-veg-thali",
-      Dinner: "mess-dal-makhani-roti",
+      Lunch: "mess-curd-rice",
+      Dinner: "mess-aloo-gobi-roti",
     },
   },
 ];
 
-function getMealById(slot: MealSlot, mealId: string): MessMeal {
-  const section = MEAL_SECTIONS.find((s) => s.slot === slot)!;
-  return section.meals.find((m) => m.id === mealId) ?? section.meals[0];
+function getSectionMeals(
+  slot: MealSlot,
+  dietaryPreference: DietaryPreference = "both",
+): MessMeal[] {
+  const meals = MEAL_SECTIONS.find((s) => s.slot === slot)!.meals;
+  return dietaryPreference === "veg" ? meals.filter((m) => m.isVeg) : meals;
+}
+
+function getMealById(
+  slot: MealSlot,
+  mealId: string,
+  dietaryPreference: DietaryPreference = "both",
+): MessMeal {
+  const meals = getSectionMeals(slot, dietaryPreference);
+  return meals.find((m) => m.id === mealId) ?? meals[0];
+}
+
+function calculateMinimumRequiredCost(
+  planType: MealPlanType,
+  selectedMeals: MealSlot[],
+  dietaryPreference: DietaryPreference,
+): number {
+  if (selectedMeals.length === 0) return 0;
+  const cfg = PLAN_BUDGET_CONFIG[planType];
+
+  if (planType === "today") {
+    return selectedMeals.reduce((sum, slot) => {
+      const items = getSectionMeals(slot, dietaryPreference);
+      return sum + Math.min(...items.map((m) => m.price));
+    }, 0);
+  }
+
+  // Sum of the 7 cheapest unique dishes per slot for Mon–Sun variety
+  const minWeekRaw = selectedMeals.reduce((sum, slot) => {
+    const sorted = [...getSectionMeals(slot, dietaryPreference)].sort(
+      (a, b) => a.price - b.price,
+    );
+    const sevenUnique = Array.from(
+      { length: 7 },
+      (_, idx) => sorted[idx % sorted.length],
+    );
+    return sum + sevenUnique.reduce((s, m) => s + m.price, 0);
+  }, 0);
+
+  const rawTotal =
+    planType === "monthly" ? Math.round((minWeekRaw / 7) * 30) : minWeekRaw;
+  return rawTotal - Math.round(rawTotal * cfg.discount);
+}
+
+/**
+ * Auto-plans a Mon–Sun schedule where EVERY day (Mon–Sun) has a
+ * completely different dish per meal slot, fitting within `totalPlanBudget`
+ * whenever possible and respecting `dietaryPreference`.
+ */
+function buildBudgetOptimizedWeekSchedule(
+  planType: MealPlanType,
+  totalPlanBudget: number,
+  selectedMeals: MealSlot[],
+  dietaryPreference: DietaryPreference,
+): DayMealPlan[] {
+  const cfg = PLAN_BUDGET_CONFIG[planType];
+  const activeSlots: MealSlot[] =
+    selectedMeals.length > 0 ? sortMealSlots(selectedMeals) : ["Lunch"];
+
+  const sortedBySlot: Record<MealSlot, MessMeal[]> = {
+    Breakfast: [...getSectionMeals("Breakfast", dietaryPreference)].sort(
+      (a, b) => a.price - b.price,
+    ),
+    Lunch: [...getSectionMeals("Lunch", dietaryPreference)].sort(
+      (a, b) => a.price - b.price,
+    ),
+    Dinner: [...getSectionMeals("Dinner", dietaryPreference)].sort(
+      (a, b) => a.price - b.price,
+    ),
+  };
+
+  // Start with the 7 cheapest unique dishes per slot (zero repeats Mon–Sun)
+  const schedule: DayMealPlan[] = Array.from({ length: 7 }, (_, dayIdx) => ({
+    enabled: true,
+    meals: {
+      Breakfast:
+        sortedBySlot.Breakfast[dayIdx % sortedBySlot.Breakfast.length].id,
+      Lunch: sortedBySlot.Lunch[dayIdx % sortedBySlot.Lunch.length].id,
+      Dinner: sortedBySlot.Dinner[dayIdx % sortedBySlot.Dinner.length].id,
+    },
+  }));
+
+  const computePayable = (sched: DayMealPlan[]) => {
+    const rawWeek = sched.reduce((sum, day) => {
+      if (!day.enabled) return sum;
+      return (
+        sum +
+        activeSlots.reduce(
+          (s, slot) =>
+            s + getMealById(slot, day.meals[slot], dietaryPreference).price,
+          0,
+        )
+      );
+    }, 0);
+    const rawPlan =
+      planType === "monthly" ? Math.round((rawWeek / 7) * 30) : rawWeek;
+    return rawPlan - Math.round(rawPlan * cfg.discount);
+  };
+
+  // If budget allows more, upgrade days using ONLY unused dishes so every day stays unique
+  for (const slot of activeSlots) {
+    const items = sortedBySlot[slot];
+    const usedIds = new Set(schedule.map((d) => d.meals[slot]));
+    const unusedUpgrades = items.filter((m) => !usedIds.has(m.id));
+
+    for (const upgrade of unusedUpgrades) {
+      let targetDayIdx = -1;
+      let lowestPrice = Infinity;
+      for (let d = 0; d < 7; d++) {
+        const curPrice = getMealById(
+          slot,
+          schedule[d].meals[slot],
+          dietaryPreference,
+        ).price;
+        if (curPrice < upgrade.price && curPrice < lowestPrice) {
+          lowestPrice = curPrice;
+          targetDayIdx = d;
+        }
+      }
+
+      if (targetDayIdx === -1) break;
+      const prevId = schedule[targetDayIdx].meals[slot];
+      schedule[targetDayIdx].meals[slot] = upgrade.id;
+
+      if (computePayable(schedule) > totalPlanBudget) {
+        schedule[targetDayIdx].meals[slot] = prevId;
+        break;
+      }
+    }
+  }
+
+  return schedule;
+}
+
+/**
+ * Auto-picks 1 recommended meal per selected slot for "Order Today"
+ * whose combined price fits inside `todayBudget`, respecting `dietaryPreference`.
+ */
+function buildBudgetOptimizedTodayMeals(
+  todayBudget: number,
+  selectedMeals: MealSlot[],
+  dietaryPreference: DietaryPreference,
+): Record<MealSlot, MessMeal> {
+  const activeSlots: MealSlot[] =
+    selectedMeals.length > 0 ? sortMealSlots(selectedMeals) : ["Lunch"];
+  const perMealTarget = todayBudget / activeSlots.length;
+
+  const sortedBySlot: Record<MealSlot, MessMeal[]> = {
+    Breakfast: [...getSectionMeals("Breakfast", dietaryPreference)].sort(
+      (a, b) => a.price - b.price,
+    ),
+    Lunch: [...getSectionMeals("Lunch", dietaryPreference)].sort(
+      (a, b) => a.price - b.price,
+    ),
+    Dinner: [...getSectionMeals("Dinner", dietaryPreference)].sort(
+      (a, b) => a.price - b.price,
+    ),
+  };
+
+  const chosen: Record<MealSlot, MessMeal> = {
+    Breakfast: sortedBySlot.Breakfast[0],
+    Lunch: sortedBySlot.Lunch[0],
+    Dinner: sortedBySlot.Dinner[0],
+  };
+
+  MEAL_SLOT_ORDER.forEach((slot) => {
+    const items = sortedBySlot[slot];
+    const fitting = items.filter((m) => m.price <= perMealTarget);
+    chosen[slot] =
+      fitting.length > 0 ? fitting[fitting.length - 1] : items[0];
+  });
+
+  const getTotal = () =>
+    activeSlots.reduce((sum, slot) => sum + chosen[slot].price, 0);
+
+  let guard = 0;
+  while (getTotal() > todayBudget && guard < 30) {
+    guard++;
+    let downgraded = false;
+    for (const slot of activeSlots) {
+      const items = sortedBySlot[slot];
+      const idx = items.findIndex((m) => m.id === chosen[slot].id);
+      if (idx > 0) {
+        chosen[slot] = items[idx - 1];
+        downgraded = true;
+        if (getTotal() <= todayBudget) break;
+      }
+    }
+    if (!downgraded) break;
+  }
+
+  return chosen;
 }
 
 function toISODate(date: Date): string {
@@ -559,23 +818,21 @@ export default function SmartMessPage({
   const todayISO = useMemo(() => toISODate(new Date()), []);
   const tomorrowISO = useMemo(() => addDays(todayISO, 1), [todayISO]);
 
-  // Active persisted plan
+  // Active persisted plan (starts null -> all stats & options 0 until student sets them)
   const [activePlan, setActivePlan] = useState<SavedMessPlan | null>(null);
   const [showPlanModal, setShowPlanModal] = useState(true);
   const [isRenewalPrompt, setIsRenewalPrompt] = useState(false);
 
-  // Modal draft state
+  // Low-budget warning pop-out state
+  const [showLowBudgetWarning, setShowLowBudgetWarning] = useState(false);
+
+  // Modal draft state — starts at 0 / empty by default so the student updates it
   const [draftPlanType, setDraftPlanType] = useState<MealPlanType>("today");
   const [draftDate, setDraftDate] = useState<string>(tomorrowISO);
   const [draftAddress, setDraftAddress] = useState<string>(
     "Hostel Block B, Amity University Chhattisgarh",
   );
-  const [draftSelectedMeals, setDraftSelectedMeals] = useState<MealSlot[]>([
-    "Breakfast",
-    "Lunch",
-    "Dinner",
-  ]);
-  // Starts empty so delivery time is strictly chosen by the student
+  const [draftSelectedMeals, setDraftSelectedMeals] = useState<MealSlot[]>([]);
   const [draftMealTimes, setDraftMealTimes] = useState<
     Record<MealSlot, string>
   >({
@@ -583,8 +840,9 @@ export default function SmartMessPage({
     Lunch: "",
     Dinner: "",
   });
-  const [draftBudget, setDraftBudget] = useState<number>(150);
+  const [draftBudget, setDraftBudget] = useState<number>(0);
   const [isCustomBudget, setIsCustomBudget] = useState<boolean>(false);
+  const [draftDietary, setDraftDietary] = useState<DietaryPreference>("both");
   const [timeValidationError, setTimeValidationError] = useState<string>("");
 
   // Selected meal per slot for "Order Today"
@@ -607,7 +865,38 @@ export default function SmartMessPage({
   // Page filter pills (Order Today)
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
 
-  // Load saved plan and check Monthly/Weekly renewal date
+  // Helper to auto-plan both Weekly/Monthly schedule & Today's meals
+  const applyBudgetOptimization = (
+    planType: MealPlanType,
+    totalPlanBudget: number,
+    selectedMeals: MealSlot[],
+    dietaryPreference: DietaryPreference,
+  ) => {
+    const orderedMeals = sortMealSlots(selectedMeals);
+    if (orderedMeals.length === 0 || totalPlanBudget <= 0) return;
+    const cfg = PLAN_BUDGET_CONFIG[planType];
+    const optimizedWeek = buildBudgetOptimizedWeekSchedule(
+      planType,
+      totalPlanBudget,
+      orderedMeals,
+      dietaryPreference,
+    );
+    setWeekSchedule(optimizedWeek);
+
+    const dailyTarget =
+      planType === "today"
+        ? totalPlanBudget
+        : Math.round(totalPlanBudget / cfg.days);
+    setSelectedMealsBySlot(
+      buildBudgetOptimizedTodayMeals(
+        dailyTarget,
+        orderedMeals,
+        dietaryPreference,
+      ),
+    );
+  };
+
+  // Load saved plan if present; otherwise open modal with all options at 0
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -617,40 +906,71 @@ export default function SmartMessPage({
         return;
       }
 
-      const parsed = JSON.parse(raw) as SavedMessPlan;
-      if (!parsed || !parsed.planType || !Array.isArray(parsed.selectedMeals)) {
+      const parsed = JSON.parse(raw) as Partial<SavedMessPlan>;
+      if (
+        !parsed ||
+        !parsed.planType ||
+        !Array.isArray(parsed.selectedMeals) ||
+        parsed.selectedMeals.length === 0 ||
+        !parsed.mealBudget
+      ) {
         setShowPlanModal(true);
         return;
       }
 
-      if (parsed.planType === "today") {
-        setActivePlan(parsed);
+      const cfg = PLAN_BUDGET_CONFIG[parsed.planType];
+      const dietary: DietaryPreference =
+        parsed.dietaryPreference === "veg" ? "veg" : "both";
+      const orderedMeals = sortMealSlots(parsed.selectedMeals);
+      const normalizedPlan: SavedMessPlan = {
+        planType: parsed.planType,
+        startDate: parsed.startDate || todayISO,
+        endDate: parsed.endDate || todayISO,
+        renewalDate: parsed.renewalDate || "",
+        selectedMeals: orderedMeals,
+        mealTimes: parsed.mealTimes || {
+          Breakfast: "",
+          Lunch: "",
+          Dinner: "",
+        },
+        address:
+          parsed.address || "Hostel Block B, Amity University Chhattisgarh",
+        mealBudget: parsed.mealBudget,
+        dietaryPreference: dietary,
+      };
+
+      applyBudgetOptimization(
+        normalizedPlan.planType,
+        normalizedPlan.mealBudget,
+        normalizedPlan.selectedMeals,
+        normalizedPlan.dietaryPreference,
+      );
+
+      if (normalizedPlan.planType === "today") {
+        setActivePlan(normalizedPlan);
         setShowPlanModal(false);
         setIsRenewalPrompt(false);
         return;
       }
 
       const needsRenewal = Boolean(
-        parsed.renewalDate && todayISO >= parsed.renewalDate,
+        normalizedPlan.renewalDate && todayISO >= normalizedPlan.renewalDate,
       );
 
       if (needsRenewal) {
-        setActivePlan(parsed);
-        setDraftPlanType(parsed.planType);
+        setActivePlan(normalizedPlan);
+        setDraftPlanType(normalizedPlan.planType);
         setDraftDate(todayISO);
-        setDraftAddress(parsed.address);
-        setDraftSelectedMeals(
-          parsed.selectedMeals.length > 0 ? parsed.selectedMeals : ["Lunch"],
-        );
-        setDraftMealTimes(
-          parsed.mealTimes || { Breakfast: "", Lunch: "", Dinner: "" },
-        );
-        setDraftBudget(parsed.mealBudget);
-        setIsCustomBudget(![70, 100, 150].includes(parsed.mealBudget));
+        setDraftAddress(normalizedPlan.address);
+        setDraftSelectedMeals(orderedMeals);
+        setDraftMealTimes(normalizedPlan.mealTimes);
+        setDraftBudget(normalizedPlan.mealBudget);
+        setDraftDietary(normalizedPlan.dietaryPreference);
+        setIsCustomBudget(!cfg.presets.includes(normalizedPlan.mealBudget));
         setIsRenewalPrompt(true);
         setShowPlanModal(true);
       } else {
-        setActivePlan(parsed);
+        setActivePlan(normalizedPlan);
         setShowPlanModal(false);
         setIsRenewalPrompt(false);
       }
@@ -661,6 +981,8 @@ export default function SmartMessPage({
 
   const openModalToChangePlan = (preselect?: MealPlanType) => {
     const planToSelect = preselect ?? activePlan?.planType ?? "today";
+    const cfg = PLAN_BUDGET_CONFIG[planToSelect];
+
     setDraftPlanType(planToSelect);
     setDraftDate(
       planToSelect === "today"
@@ -669,22 +991,48 @@ export default function SmartMessPage({
           : tomorrowISO
         : activePlan?.startDate || todayISO,
     );
+
     if (activePlan) {
       setDraftAddress(activePlan.address);
-      setDraftSelectedMeals(activePlan.selectedMeals);
+      setDraftSelectedMeals(sortMealSlots(activePlan.selectedMeals));
       setDraftMealTimes(activePlan.mealTimes);
-      setDraftBudget(activePlan.mealBudget);
-      setIsCustomBudget(![70, 100, 150].includes(activePlan.mealBudget));
+      setDraftDietary(activePlan.dietaryPreference);
+
+      if (activePlan.planType === planToSelect) {
+        setDraftBudget(activePlan.mealBudget);
+        setIsCustomBudget(!cfg.presets.includes(activePlan.mealBudget));
+      } else {
+        setDraftBudget(0);
+        setIsCustomBudget(false);
+      }
+    } else {
+      setDraftSelectedMeals([]);
+      setDraftBudget(0);
+      setDraftDietary("both");
+      setIsCustomBudget(false);
     }
+
     setTimeValidationError("");
+    setShowLowBudgetWarning(false);
     setIsRenewalPrompt(false);
     setShowPlanModal(true);
+  };
+
+  const handleDraftPlanChange = (nextPlan: MealPlanType) => {
+    setDraftPlanType(nextPlan);
+    setDraftDate(nextPlan === "today" ? tomorrowISO : todayISO);
+    setDraftBudget(0);
+    setIsCustomBudget(false);
+    setTimeValidationError("");
+    setShowLowBudgetWarning(false);
   };
 
   const toggleMealSlot = (slot: MealSlot) => {
     setTimeValidationError("");
     setDraftSelectedMeals((prev) =>
-      prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot],
+      sortMealSlots(
+        prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot],
+      ),
     );
   };
 
@@ -696,13 +1044,69 @@ export default function SmartMessPage({
     }));
   };
 
+  // Minimum required cost for current modal draft selections
+  const draftMinRequiredCost = useMemo(
+    () =>
+      calculateMinimumRequiredCost(
+        draftPlanType,
+        draftSelectedMeals,
+        draftDietary,
+      ),
+    [draftPlanType, draftSelectedMeals, draftDietary],
+  );
+
+  const isDraftBudgetBelowMin =
+    draftBudget > 0 &&
+    draftSelectedMeals.length > 0 &&
+    draftBudget < draftMinRequiredCost;
+
+  const commitPlan = (budgetToSave: number) => {
+    const startDate = draftDate || todayISO;
+    const { endDate, renewalDate } = computePlanDates(draftPlanType, startDate);
+    const orderedMeals = sortMealSlots(draftSelectedMeals);
+
+    const newPlan: SavedMessPlan = {
+      planType: draftPlanType,
+      startDate,
+      endDate,
+      renewalDate,
+      selectedMeals: orderedMeals,
+      mealTimes: draftMealTimes,
+      address:
+        draftAddress.trim() || "Hostel Block B, Amity University Chhattisgarh",
+      mealBudget: budgetToSave,
+      dietaryPreference: draftDietary,
+    };
+
+    setActivePlan(newPlan);
+    applyBudgetOptimization(
+      newPlan.planType,
+      newPlan.mealBudget,
+      newPlan.selectedMeals,
+      newPlan.dietaryPreference,
+    );
+    setShowLowBudgetWarning(false);
+    setShowPlanModal(false);
+    setIsRenewalPrompt(false);
+    setTimeValidationError("");
+    setActiveFilters([]);
+    setExpandedSlot(null);
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(newPlan));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
   const handleConfirmPlanModal = () => {
-    if (draftSelectedMeals.length === 0) {
+    const orderedDraftMeals = sortMealSlots(draftSelectedMeals);
+    if (orderedDraftMeals.length === 0) {
       setTimeValidationError("Please select at least one meal slot.");
       return;
     }
 
-    for (const slot of draftSelectedMeals) {
+    for (const slot of orderedDraftMeals) {
       const cfg = MEAL_SLOTS.find((s) => s.slot === slot)!;
       const chosen = draftMealTimes[slot];
       if (!chosen) {
@@ -719,33 +1123,20 @@ export default function SmartMessPage({
       }
     }
 
-    const startDate = draftDate || todayISO;
-    const { endDate, renewalDate } = computePlanDates(draftPlanType, startDate);
-
-    const newPlan: SavedMessPlan = {
-      planType: draftPlanType,
-      startDate,
-      endDate,
-      renewalDate,
-      selectedMeals: draftSelectedMeals,
-      mealTimes: draftMealTimes,
-      address:
-        draftAddress.trim() || "Hostel Block B, Amity University Chhattisgarh",
-      mealBudget: Math.max(40, Number(draftBudget) || 100),
-    };
-
-    setActivePlan(newPlan);
-    setShowPlanModal(false);
-    setIsRenewalPrompt(false);
-    setTimeValidationError("");
-    setActiveFilters([]);
-    setExpandedSlot(null);
-
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(newPlan));
-    } catch {
-      // Ignore storage quota errors
+    if (!draftBudget || draftBudget <= 0) {
+      setTimeValidationError(
+        "Please select or enter a budget for your meal plan.",
+      );
+      return;
     }
+
+    // Pop out a warning if chosen budget is below the minimum required cost
+    if (draftBudget < draftMinRequiredCost) {
+      setShowLowBudgetWarning(true);
+      return;
+    }
+
+    commitPlan(draftBudget);
   };
 
   const toggleFilter = (filter: string) => {
@@ -756,38 +1147,23 @@ export default function SmartMessPage({
     );
   };
 
+  const hasSavedPlan = Boolean(activePlan);
   const currentPlanType: MealPlanType = activePlan?.planType ?? "today";
-  const activeSlots: MealSlot[] =
-    activePlan && activePlan.selectedMeals.length > 0
-      ? activePlan.selectedMeals
-      : draftSelectedMeals;
+  const currentDietary: DietaryPreference =
+    activePlan?.dietaryPreference ?? "both";
+  const activePlanCfg = PLAN_BUDGET_CONFIG[currentPlanType];
+  // Always strictly ordered: Breakfast → Lunch → Dinner
+  const activeSlots: MealSlot[] = activePlan
+    ? sortMealSlots(activePlan.selectedMeals)
+    : [];
 
-  // Budget stats calculations
-  const dailyBudget = activePlan?.mealBudget ?? 150;
-  const totalBudget =
-    currentPlanType === "monthly"
-      ? dailyBudget * 20
-      : currentPlanType === "weekly"
-        ? dailyBudget * 7
-        : 3000;
-  const spentAmount =
-    currentPlanType === "monthly"
-      ? Math.round(totalBudget * 0.42)
-      : currentPlanType === "weekly"
-        ? Math.round(totalBudget * 0.35)
-        : 1260;
-  const remainingAmount = Math.max(0, totalBudget - spentAmount);
-  const usedPercent =
-    totalBudget > 0
-      ? Math.min(100, Math.round((spentAmount / totalBudget) * 100))
-      : 42;
-
-  // Single-day plan total (Order Today)
+  // Single-day plan total (Order Today) — 0 when no meals selected
   const planTotal = activeSlots.reduce(
     (sum, slot) => sum + selectedMealsBySlot[slot].price,
     0,
   );
-  const savedAmount = Math.max(15, Math.round(planTotal * 0.1));
+  const savedAmount =
+    planTotal > 0 ? Math.max(15, Math.round(planTotal * 0.1)) : 0;
 
   // Weekly & Monthly Mon–Sun schedule calculations
   const planStartISO = activePlan?.startDate || tomorrowISO;
@@ -800,14 +1176,17 @@ export default function SmartMessPage({
     currentPlanType === "weekly" || currentPlanType === "monthly";
 
   const enabledDays = weekSchedule.filter((d) => d.enabled);
-  const enabledDaysCount = enabledDays.length;
-  const weeklySubtotal = enabledDays.reduce((sum, day) => {
-    const daySum = activeSlots.reduce(
-      (s, slot) => s + getMealById(slot, day.meals[slot]).price,
-      0,
-    );
-    return sum + daySum;
-  }, 0);
+  const enabledDaysCount = hasSavedPlan ? enabledDays.length : 0;
+  const weeklySubtotal = hasSavedPlan
+    ? enabledDays.reduce((sum, day) => {
+        const daySum = activeSlots.reduce(
+          (s, slot) =>
+            s + getMealById(slot, day.meals[slot], currentDietary).price,
+          0,
+        );
+        return sum + daySum;
+      }, 0)
+    : 0;
 
   // Scale 7-day schedule to 30 days for Monthly Plan
   const totalDaysCount = isMonthly
@@ -817,7 +1196,7 @@ export default function SmartMessPage({
   const subscriptionSubtotal = isMonthly
     ? Math.round((weeklySubtotal / 7) * 30)
     : weeklySubtotal;
-  const discountRate = isMonthly ? 0.2 : 0.1;
+  const discountRate = activePlanCfg.discount;
   const subscriptionDiscount = Math.round(subscriptionSubtotal * discountRate);
   const subscriptionPayable = Math.max(
     0,
@@ -831,6 +1210,42 @@ export default function SmartMessPage({
   const subscriptionEndISO = isMonthly
     ? addDays(addOneMonth(planStartISO), -1)
     : addDays(weekMondayISO, 6);
+
+  // Minimum possible cost for current saved plan
+  const minPossiblePlanCost = useMemo(
+    () =>
+      calculateMinimumRequiredCost(
+        currentPlanType,
+        activeSlots,
+        currentDietary,
+      ),
+    [currentPlanType, activeSlots, currentDietary],
+  );
+
+  // Whole-plan budget stats — all 0 by default until student updates their plan
+  const totalBudget = activePlan?.mealBudget ?? 0;
+  const dailyBudget =
+    totalBudget > 0 ? Math.round(totalBudget / activePlanCfg.days) : 0;
+  const perMealBudgetTarget =
+    totalBudget > 0 && activeSlots.length > 0
+      ? Math.round(
+          totalBudget /
+            (1 - activePlanCfg.discount) /
+            (activePlanCfg.days * activeSlots.length),
+        )
+      : 0;
+  const spentAmount = hasSavedPlan
+    ? isSubscriptionPlan
+      ? subscriptionPayable
+      : planTotal
+    : 0;
+  const remainingDiff = totalBudget - spentAmount;
+  const isOverBudget = hasSavedPlan && remainingDiff < 0;
+  const remainingAmount = Math.max(0, remainingDiff);
+  const usedPercent =
+    totalBudget > 0
+      ? Math.min(100, Math.round((spentAmount / totalBudget) * 100))
+      : 0;
 
   const toggleDayEnabled = (dayIdx: number) => {
     setWeekSchedule((prev) => {
@@ -852,7 +1267,7 @@ export default function SmartMessPage({
     );
   };
 
-  // Filter sections for Order Today
+  // Filter & budget-sort sections for Order Today (respects Veg Only preference)
   const mealTypeFilterPills = activeFilters.filter((f): f is MealSlot =>
     ["Breakfast", "Lunch", "Dinner"].includes(f),
   );
@@ -869,17 +1284,32 @@ export default function SmartMessPage({
       return true;
     }).map((section) => ({
       ...section,
-      meals: section.meals.filter((meal) => {
-        if (activeFilters.includes("Under ₹70") && meal.price > 70)
-          return false;
-        if (activeFilters.includes("Under ₹100") && meal.price > 100)
-          return false;
-        if (activeFilters.includes("Veg") && !meal.isVeg) return false;
-        if (activeFilters.includes("Non-Veg") && meal.isVeg) return false;
-        return true;
-      }),
+      meals: section.meals
+        .filter((meal) => {
+          if (currentDietary === "veg" && !meal.isVeg) return false;
+          if (activeFilters.includes("Under ₹70") && meal.price > 70)
+            return false;
+          if (activeFilters.includes("Under ₹100") && meal.price > 100)
+            return false;
+          if (activeFilters.includes("Veg") && !meal.isVeg) return false;
+          if (activeFilters.includes("Non-Veg") && meal.isVeg) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          if (perMealBudgetTarget <= 0) return a.price - b.price;
+          const aFits = a.price <= perMealBudgetTarget ? 0 : 1;
+          const bFits = b.price <= perMealBudgetTarget ? 0 : 1;
+          if (aFits !== bFits) return aFits - bFits;
+          return a.price - b.price;
+        }),
     }));
-  }, [activeSlots, activeFilters, mealTypeFilterPills]);
+  }, [
+    activeSlots,
+    activeFilters,
+    mealTypeFilterPills,
+    perMealBudgetTarget,
+    currentDietary,
+  ]);
 
   const effectiveDraftDate = draftDate || todayISO;
   const previewDates = useMemo(
@@ -888,6 +1318,10 @@ export default function SmartMessPage({
   );
 
   const handleConfirmTodaysPlan = () => {
+    if (!hasSavedPlan || activeSlots.length === 0) {
+      openModalToChangePlan();
+      return;
+    }
     if (isSubscriptionPlan) {
       handleConfirmSubscriptionPlan();
       return;
@@ -908,10 +1342,15 @@ export default function SmartMessPage({
   };
 
   const handleConfirmSubscriptionPlan = () => {
+    if (!hasSavedPlan || activeSlots.length === 0) {
+      openModalToChangePlan();
+      return;
+    }
     const firstSlot = activeSlots[0] || "Breakfast";
     const firstMeal = getMealById(
       firstSlot,
       weekSchedule[0].meals[firstSlot],
+      currentDietary,
     );
     const label = isMonthly ? "Monthly Mess Plan" : "Weekly Mess Plan";
 
@@ -970,6 +1409,14 @@ export default function SmartMessPage({
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringDashOffset =
     ringCircumference - (usedPercent / 100) * ringCircumference;
+
+  const draftCfg = PLAN_BUDGET_CONFIG[draftPlanType];
+  const draftPerDay =
+    draftBudget > 0 ? Math.round(draftBudget / draftCfg.days) : 0;
+  const draftPerMeal =
+    draftBudget > 0 && draftSelectedMeals.length > 0
+      ? Math.round(draftBudget / (draftCfg.days * draftSelectedMeals.length))
+      : 0;
 
   return (
     <div className="min-h-screen bg-[#F7F7F9] text-[#1C1C1C] relative">
@@ -1133,7 +1580,7 @@ export default function SmartMessPage({
 
         {/* Main Content Container */}
         <main className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 space-y-5">
-          {/* UPPER PART (Kept Unchanged) */}
+          {/* UPPER PART */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left 8 Columns */}
             <div className="lg:col-span-8 space-y-4">
@@ -1175,16 +1622,30 @@ export default function SmartMessPage({
                     <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FFF0E6] text-[#C84300] text-xs font-extrabold">
                       🎓 For Students
                     </span>
+                    {hasSavedPlan && (
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                          currentDietary === "veg"
+                            ? "bg-[#E8F8F0] text-[#168A5B]"
+                            : "bg-[#F4F5F7] text-[#3D4152]"
+                        }`}
+                      >
+                        {currentDietary === "veg"
+                          ? "🌿 Veg Only"
+                          : "🍽️ Veg & Non-Veg"}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => openModalToChangePlan()}
                       className="text-xs font-bold text-[#FF5200] hover:underline cursor-pointer ml-auto"
                     >
-                      Edit Schedule / Meals
+                      Edit Schedule / Budget
                     </button>
                   </div>
                   <p className="text-sm text-[#686B78] mt-1">
-                    Affordable student meal plans from nearby restaurants
+                    Affordable student meal plans auto-planned within your
+                    budget
                   </p>
 
                   {/* Horizontal Budget Stats Bar */}
@@ -1204,9 +1665,7 @@ export default function SmartMessPage({
                       </span>
                       <div>
                         <p className="text-[11px] font-semibold text-[#686B78] leading-tight">
-                          {currentPlanType === "weekly"
-                            ? "Weekly Food Budget"
-                            : "Monthly Food Budget"}
+                          {activePlanCfg.statLabel}
                         </p>
                         <p className="text-lg font-extrabold text-[#1C1C1C]">
                           ₹{totalBudget.toLocaleString("en-IN")}
@@ -1224,7 +1683,7 @@ export default function SmartMessPage({
                           cy="20"
                           r={ringRadius}
                           fill="none"
-                          stroke="#D6EFE4"
+                          stroke={isOverBudget ? "#FDE2E1" : "#D6EFE4"}
                           strokeWidth="5"
                         />
                         <circle
@@ -1232,7 +1691,7 @@ export default function SmartMessPage({
                           cy="20"
                           r={ringRadius}
                           fill="none"
-                          stroke="#1BA672"
+                          stroke={isOverBudget ? "#E53935" : "#1BA672"}
                           strokeWidth="5"
                           strokeDasharray={ringCircumference}
                           strokeDashoffset={ringDashOffset}
@@ -1241,7 +1700,7 @@ export default function SmartMessPage({
                       </svg>
                       <div>
                         <p className="text-[11px] font-semibold text-[#686B78] leading-tight">
-                          Spent
+                          Planned Cost
                         </p>
                         <p className="text-lg font-extrabold text-[#1C1C1C]">
                           ₹{spentAmount.toLocaleString("en-IN")}
@@ -1251,10 +1710,16 @@ export default function SmartMessPage({
 
                     <div className="sm:border-r sm:border-orange-200/70 sm:pr-3">
                       <p className="text-[11px] font-semibold text-[#686B78] leading-tight">
-                        Remaining
+                        {isOverBudget ? "Over Budget" : "Remaining"}
                       </p>
-                      <p className="text-lg font-extrabold text-[#1BA672]">
-                        ₹{remainingAmount.toLocaleString("en-IN")}
+                      <p
+                        className={`text-lg font-extrabold ${
+                          isOverBudget ? "text-[#E53935]" : "text-[#1BA672]"
+                        }`}
+                      >
+                        {isOverBudget
+                          ? `-₹${Math.abs(remainingDiff).toLocaleString("en-IN")}`
+                          : `₹${remainingAmount.toLocaleString("en-IN")}`}
                       </p>
                     </div>
 
@@ -1273,7 +1738,7 @@ export default function SmartMessPage({
                       </span>
                       <div>
                         <p className="text-[11px] font-semibold text-[#686B78] leading-tight">
-                          Today&apos;s Meal Budget
+                          Daily Avg. Budget
                         </p>
                         <p className="text-lg font-extrabold text-[#1C1C1C]">
                           ₹{dailyBudget}
@@ -1308,7 +1773,7 @@ export default function SmartMessPage({
                     },
                   ]
                 ).map((card) => {
-                  const active = currentPlanType === card.id;
+                  const active = hasSavedPlan && currentPlanType === card.id;
                   return (
                     <button
                       key={card.id}
@@ -1384,34 +1849,40 @@ export default function SmartMessPage({
 
               {/* Selected Meal Slots List */}
               <div className="rounded-2xl bg-[#FFF9F5] border border-[#FCE7D9] p-3.5 space-y-2.5">
-                {activeSlots.map((slot) => {
-                  const meal = selectedMealsBySlot[slot];
-                  const chosenTime = activePlan?.mealTimes[slot];
-                  return (
-                    <div
-                      key={slot}
-                      className="flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {renderSlotIcon(slot)}
-                        <span className="font-extrabold text-[#1C1C1C] w-[66px] shrink-0">
-                          {slot}
-                        </span>
-                        <span className="text-[#3D4152] font-medium truncate">
-                          {meal.name}
-                          {chosenTime ? (
-                            <span className="text-[10px] text-[#686B78] ml-1">
-                              ({formatTime12h(chosenTime)})
-                            </span>
-                          ) : null}
+                {activeSlots.length === 0 ? (
+                  <p className="text-xs font-medium text-[#686B78] text-center py-2">
+                    No meals selected yet. Set your plan &amp; budget to begin.
+                  </p>
+                ) : (
+                  activeSlots.map((slot) => {
+                    const meal = selectedMealsBySlot[slot];
+                    const chosenTime = activePlan?.mealTimes[slot];
+                    return (
+                      <div
+                        key={slot}
+                        className="flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {renderSlotIcon(slot)}
+                          <span className="font-extrabold text-[#1C1C1C] w-[66px] shrink-0">
+                            {slot}
+                          </span>
+                          <span className="text-[#3D4152] font-medium truncate">
+                            {meal.name}
+                            {chosenTime ? (
+                              <span className="text-[10px] text-[#686B78] ml-1">
+                                ({formatTime12h(chosenTime)})
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                        <span className="font-extrabold text-[#1C1C1C] shrink-0">
+                          ₹{meal.price}
                         </span>
                       </div>
-                      <span className="font-extrabold text-[#1C1C1C] shrink-0">
-                        ₹{meal.price}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
 
                 <div className="border-t border-orange-200/70 pt-2.5 flex items-center justify-between text-sm font-extrabold text-[#1C1C1C]">
                   <span>Plan Total</span>
@@ -1419,10 +1890,44 @@ export default function SmartMessPage({
                 </div>
               </div>
 
-              {/* Savings Pill */}
-              <div className="rounded-xl bg-[#E8F8F0] px-3 py-2 text-center text-xs font-extrabold text-[#168A5B]">
-                🏷️ ₹{savedAmount} saved with Smart Mess!
-              </div>
+              {/* Budget Fit Indicator for Order Today */}
+              {hasSavedPlan && !isSubscriptionPlan && planTotal > totalBudget ? (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
+                  <span className="font-semibold">
+                    Over ₹{totalBudget} budget by ₹{planTotal - totalBudget}
+                  </span>
+                  {planTotal > minPossiblePlanCost && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyBudgetOptimization(
+                          currentPlanType,
+                          totalBudget,
+                          activeSlots,
+                          currentDietary,
+                        )
+                      }
+                      className="shrink-0 rounded-lg font-extrabold cursor-pointer"
+                      style={{
+                        backgroundColor: "#FF5200",
+                        color: "#FFFFFF",
+                        padding: "4px 10px",
+                        fontSize: "11px",
+                      }}
+                    >
+                      Auto-Fit ✨
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#E8F8F0] px-3 py-2 text-center text-xs font-extrabold text-[#168A5B]">
+                  {!hasSavedPlan
+                    ? "Set your meals & budget to see savings"
+                    : !isSubscriptionPlan
+                      ? `✓ Within your ₹${totalBudget} budget (₹${Math.max(0, totalBudget - planTotal)} left)`
+                      : `🏷️ ₹${savedAmount} saved with Smart Mess!`}
+                </div>
+              )}
 
               {/* Confirm CTA */}
               <button
@@ -1431,17 +1936,19 @@ export default function SmartMessPage({
                 className="w-full py-3 rounded-xl text-sm font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer"
                 style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
               >
-                {currentPlanType === "monthly"
-                  ? "Confirm Monthly Plan"
-                  : currentPlanType === "weekly"
-                    ? "Confirm Weekly Plan"
-                    : "Confirm Today's Plan"}
+                {!hasSavedPlan
+                  ? "Choose a Meal Plan"
+                  : currentPlanType === "monthly"
+                    ? "Confirm Monthly Plan"
+                    : currentPlanType === "weekly"
+                      ? "Confirm Weekly Plan"
+                      : "Confirm Today's Plan"}
               </button>
             </aside>
           </div>
 
           {/* LOWER SECTION: Weekly / Monthly Interactive Tap-to-Expand Builder vs. Order Today */}
-          {isSubscriptionPlan ? (
+          {isSubscriptionPlan && hasSavedPlan ? (
             <div className="space-y-4 pt-1">
               {/* 2-Step Progress Bar */}
               <div className="flex items-center justify-center gap-4 sm:gap-6 py-1">
@@ -1498,8 +2005,12 @@ export default function SmartMessPage({
                             : "Select Your Meals for the Week"}
                         </h2>
                         <p className="text-xs text-[#686B78] mt-0.5">
-                          Tap a meal tab below to open or close its Mon–Sun
-                          schedule.
+                          Auto-planned with a different dish every day within ₹
+                          {totalBudget.toLocaleString("en-IN")} (
+                          {currentDietary === "veg"
+                            ? "Veg Only"
+                            : "Veg & Non-Veg"}
+                          ).
                         </p>
                       </div>
                     </div>
@@ -1531,11 +2042,11 @@ export default function SmartMessPage({
                     )}
                   </div>
 
-                  {/* Meal Type Selector Buttons (Only these show initially; tap to open/close days) */}
+                  {/* Meal Type Selector Buttons (Always Breakfast → Lunch → Dinner) */}
                   <div
                     className="grid gap-3"
                     style={{
-                      gridTemplateColumns: `repeat(${activeSlots.length}, minmax(0, 1fr))`,
+                      gridTemplateColumns: `repeat(${Math.max(1, activeSlots.length)}, minmax(0, 1fr))`,
                     }}
                   >
                     {activeSlots.map((slot) => {
@@ -1618,11 +2129,15 @@ export default function SmartMessPage({
                     })}
                   </div>
 
-                  {/* Collapsible Mon → Sun Days Panel (Opens only when a meal button is selected) */}
+                  {/* Collapsible Mon → Sun Days Panel */}
                   {expandedSlot && (() => {
                     const activeSection = MEAL_SECTIONS.find(
                       (s) => s.slot === expandedSlot,
                     )!;
+                    const allowedOptions = getSectionMeals(
+                      expandedSlot,
+                      currentDietary,
+                    );
                     return (
                       <div
                         className="rounded-2xl p-4 border space-y-2.5 transition-all duration-300"
@@ -1661,6 +2176,7 @@ export default function SmartMessPage({
                             const currentMeal = getMealById(
                               expandedSlot,
                               day.meals[expandedSlot],
+                              currentDietary,
                             );
 
                             return (
@@ -1670,7 +2186,6 @@ export default function SmartMessPage({
                                   day.enabled ? "opacity-100" : "opacity-55"
                                 }`}
                               >
-                                {/* Left: Checkbox + Mon–Sun Day & Date */}
                                 <button
                                   type="button"
                                   onClick={() => toggleDayEnabled(dayIdx)}
@@ -1718,7 +2233,6 @@ export default function SmartMessPage({
                                   </div>
                                 </button>
 
-                                {/* Right: Dish Thumbnail + Dropdown Selector */}
                                 <div className="flex flex-1 items-center gap-3 min-w-0">
                                   <img
                                     src={currentMeal.image}
@@ -1727,7 +2241,7 @@ export default function SmartMessPage({
                                   />
                                   <select
                                     disabled={!day.enabled}
-                                    value={day.meals[expandedSlot]}
+                                    value={currentMeal.id}
                                     onChange={(e) =>
                                       updateDayMeal(
                                         dayIdx,
@@ -1738,10 +2252,15 @@ export default function SmartMessPage({
                                     aria-label={`${weekday} ${expandedSlot}`}
                                     className="w-full bg-[#FAFAFC] border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-[#1C1C1C] focus:outline-none focus:border-[#FF5200] cursor-pointer"
                                   >
-                                    {activeSection.meals.map((opt) => (
+                                    {allowedOptions.map((opt) => (
                                       <option key={opt.id} value={opt.id}>
                                         {opt.name} — ₹{opt.price} (
-                                        {opt.isVeg ? "Veg" : "Non-Veg"})
+                                        {opt.isVeg ? "Veg" : "Non-Veg"}
+                                        {perMealBudgetTarget > 0 &&
+                                        opt.price <= perMealBudgetTarget
+                                          ? " · Budget Fit"
+                                          : ""}
+                                        )
                                       </option>
                                     ))}
                                   </select>
@@ -1757,22 +2276,28 @@ export default function SmartMessPage({
 
                 {/* Right: Your Weekly / Monthly Plan Summary Card */}
                 <aside className="lg:col-span-4 bg-white rounded-3xl p-5 border border-black/6 shadow-[0_8px_28px_rgba(2,6,12,0.06)] space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-lg bg-[#FFF0E6] text-[#FF5200] flex items-center justify-center shrink-0">
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        viewBox="0 0 24 24"
-                      >
-                        <rect x="3" y="4" width="18" height="17" rx="3" />
-                        <path d="M8 2v4M16 2v4M3 10h18" />
-                      </svg>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-lg bg-[#FFF0E6] text-[#FF5200] flex items-center justify-center shrink-0">
+                        <svg
+                          className="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          viewBox="0 0 24 24"
+                        >
+                          <rect x="3" y="4" width="18" height="17" rx="3" />
+                          <path d="M8 2v4M16 2v4M3 10h18" />
+                        </svg>
+                      </span>
+                      <h2 className="text-lg font-extrabold text-[#1C1C1C]">
+                        {isMonthly ? "Your Monthly Plan" : "Your Weekly Plan"}
+                      </h2>
+                    </div>
+
+                    <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#FFF0E6] text-[#C84300]">
+                      Budget: ₹{totalBudget.toLocaleString("en-IN")}
                     </span>
-                    <h2 className="text-lg font-extrabold text-[#1C1C1C]">
-                      {isMonthly ? "Your Monthly Plan" : "Your Weekly Plan"}
-                    </h2>
                   </div>
 
                   <div className="space-y-2 text-xs border-b border-gray-100 pb-3.5">
@@ -1839,11 +2364,54 @@ export default function SmartMessPage({
                     </span>
                   </div>
 
-                  {/* Savings Pill */}
-                  <div className="rounded-xl bg-[#E8F8F0] px-3 py-2 text-center text-xs font-extrabold text-[#168A5B]">
-                    🏷️ You save ₹{subscriptionDiscount.toLocaleString("en-IN")}{" "}
-                    with {isMonthly ? "Monthly Plan" : "Weekly Plan"}! 🎉
-                  </div>
+                  {/* Live Whole-Plan Budget Check */}
+                  {isOverBudget ? (
+                    <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 space-y-1.5 text-xs text-amber-900">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold">
+                          ⚠️ Price exceeds your ₹
+                          {totalBudget.toLocaleString("en-IN")} budget by ₹
+                          {Math.abs(remainingDiff).toLocaleString("en-IN")}
+                        </span>
+                        {subscriptionPayable > minPossiblePlanCost && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              applyBudgetOptimization(
+                                currentPlanType,
+                                totalBudget,
+                                activeSlots,
+                                currentDietary,
+                              )
+                            }
+                            className="shrink-0 rounded-lg font-extrabold cursor-pointer"
+                            style={{
+                              backgroundColor: "#FF5200",
+                              color: "#FFFFFF",
+                              padding: "4px 10px",
+                              fontSize: "11px",
+                            }}
+                          >
+                            Auto-Fit ✨
+                          </button>
+                        )}
+                      </div>
+                      {totalBudget < minPossiblePlanCost && (
+                        <p className="text-[11px] text-amber-800 leading-snug">
+                          Minimum required for {activeSlots.length}{" "}
+                          {activeSlots.length === 1 ? "meal" : "meals"}/day is ₹
+                          {minPossiblePlanCost.toLocaleString("en-IN")}. Showing
+                          our most affordable menu — or edit your budget.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-[#E8F8F0] px-3 py-2 text-center text-xs font-extrabold text-[#168A5B]">
+                      ✓ Fits within your ₹{totalBudget.toLocaleString("en-IN")}{" "}
+                      budget (₹{remainingAmount.toLocaleString("en-IN")} buffer
+                      left) 🎉
+                    </div>
+                  )}
 
                   {/* Review & Pay CTA */}
                   <button
@@ -1880,11 +2448,15 @@ export default function SmartMessPage({
                   { id: "Lunch", label: "🍴 Lunch" },
                   { id: "Dinner", label: "🌙 Dinner" },
                 ]
-                  .filter(
-                    (pill) =>
-                      !["Breakfast", "Lunch", "Dinner"].includes(pill.id) ||
-                      activeSlots.includes(pill.id as MealSlot),
-                  )
+                  .filter((pill) => {
+                    if (currentDietary === "veg" && pill.id === "Non-Veg") {
+                      return false;
+                    }
+                    if (["Breakfast", "Lunch", "Dinner"].includes(pill.id)) {
+                      return activeSlots.includes(pill.id as MealSlot);
+                    }
+                    return true;
+                  })
                   .map((pill) => {
                     const selected = activeFilters.includes(pill.id);
                     return (
@@ -1906,108 +2478,132 @@ export default function SmartMessPage({
 
               {/* Meal-Specific Recommendation Bands */}
               <div className="space-y-4">
-                {visibleSections.map((section) => (
-                  <section
-                    key={section.slot}
-                    className="rounded-3xl p-4 sm:p-5 border transition-all duration-200 hover:shadow-md"
-                    style={{
-                      backgroundColor: section.bgColor,
-                      borderColor: section.borderColor,
-                    }}
-                  >
-                    <div className="flex flex-wrap items-baseline gap-2.5 mb-3.5">
-                      <div className="flex items-center gap-2">
-                        {renderSlotIcon(section.slot, "w-5 h-5")}
-                        <h2
-                          className="text-base sm:text-lg font-extrabold tracking-tight"
-                          style={{ color: section.titleColor }}
-                        >
-                          {section.title}
-                        </h2>
+                {visibleSections.length === 0 ? (
+                  <div className="bg-white rounded-3xl p-8 border border-black/5 text-center space-y-2">
+                    <p className="text-base font-extrabold text-[#1C1C1C]">
+                      No meals configured yet
+                    </p>
+                    <p className="text-xs text-[#686B78]">
+                      Click &ldquo;Edit Schedule / Budget&rdquo; to pick your
+                      meals, dietary preference, and budget.
+                    </p>
+                  </div>
+                ) : (
+                  visibleSections.map((section) => (
+                    <section
+                      key={section.slot}
+                      className="rounded-3xl p-4 sm:p-5 border transition-all duration-200 hover:shadow-md"
+                      style={{
+                        backgroundColor: section.bgColor,
+                        borderColor: section.borderColor,
+                      }}
+                    >
+                      <div className="flex flex-wrap items-baseline gap-2.5 mb-3.5">
+                        <div className="flex items-center gap-2">
+                          {renderSlotIcon(section.slot, "w-5 h-5")}
+                          <h2
+                            className="text-base sm:text-lg font-extrabold tracking-tight"
+                            style={{ color: section.titleColor }}
+                          >
+                            {section.title}
+                          </h2>
+                        </div>
+                        <span className="text-xs font-medium text-[#686B78]">
+                          {section.subtitle}
+                        </span>
                       </div>
-                      <span className="text-xs font-medium text-[#686B78]">
-                        {section.subtitle}
-                      </span>
-                    </div>
 
-                    {section.meals.length === 0 ? (
-                      <div className="bg-white/80 rounded-2xl p-4 text-center text-xs font-bold text-[#686B78]">
-                        No {section.slot.toLowerCase()} meals match the active
-                        filters.
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        {section.meals.map((meal) => {
-                          const isSelected =
-                            selectedMealsBySlot[section.slot].id === meal.id;
-                          return (
-                            <div
-                              key={meal.id}
-                              className={`group bg-white rounded-2xl p-3 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md flex items-center gap-3 ${
-                                isSelected
-                                  ? "border-[#FF5200] ring-2 ring-[#FF5200]/15 shadow-sm"
-                                  : "border-black/8 hover:border-[#FF5200]/40"
-                              }`}
-                            >
-                              <img
-                                src={meal.image}
-                                alt={meal.name}
-                                className="w-[72px] h-[68px] rounded-xl object-cover shrink-0 bg-gray-100 transition-transform duration-200 group-hover:scale-105"
-                              />
+                      {section.meals.length === 0 ? (
+                        <div className="bg-white/80 rounded-2xl p-4 text-center text-xs font-bold text-[#686B78]">
+                          No {section.slot.toLowerCase()} meals match the active
+                          filters.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          {section.meals.map((meal) => {
+                            const isSelected =
+                              selectedMealsBySlot[section.slot].id === meal.id;
+                            const fitsBudget =
+                              perMealBudgetTarget > 0 &&
+                              meal.price <= perMealBudgetTarget;
+                            return (
+                              <div
+                                key={meal.id}
+                                className={`group bg-white rounded-2xl p-3 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md flex items-center gap-3 ${
+                                  isSelected
+                                    ? "border-[#FF5200] ring-2 ring-[#FF5200]/15 shadow-sm"
+                                    : "border-black/8 hover:border-[#FF5200]/40"
+                                }`}
+                              >
+                                <img
+                                  src={meal.image}
+                                  alt={meal.name}
+                                  className="w-[72px] h-[68px] rounded-xl object-cover shrink-0 bg-gray-100 transition-transform duration-200 group-hover:scale-105"
+                                />
 
-                              <div className="flex-1 min-w-0">
-                                <h3 className="text-[14px] font-extrabold text-[#1C1C1C] leading-snug truncate">
-                                  {meal.name}
-                                </h3>
-                                <p className="text-[11px] font-medium text-[#686B78] truncate">
-                                  {meal.subtitle}
-                                </p>
+                                <div className="flex-1 min-w-0">
+                                  <h3 className="text-[14px] font-extrabold text-[#1C1C1C] leading-snug truncate">
+                                    {meal.name}
+                                  </h3>
+                                  <div className="flex items-center gap-1.5 mt-0.5">
+                                    <p className="text-[11px] font-medium text-[#686B78] truncate">
+                                      {meal.subtitle}
+                                    </p>
+                                    {fitsBudget && (
+                                      <span className="shrink-0 rounded-full bg-[#E8F8F0] px-1.5 py-0.5 text-[9px] font-extrabold text-[#168A5B]">
+                                        Fits Budget
+                                      </span>
+                                    )}
+                                  </div>
 
-                                <div className="mt-2 flex items-center justify-between gap-2">
-                                  <span className="text-[14px] font-extrabold text-[#1C1C1C]">
-                                    ₹{meal.price}
-                                  </span>
+                                  <div className="mt-2 flex items-center justify-between gap-2">
+                                    <span className="text-[14px] font-extrabold text-[#1C1C1C]">
+                                      ₹{meal.price}
+                                    </span>
 
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setSelectedMealsBySlot((prev) => ({
-                                        ...prev,
-                                        [section.slot]: meal,
-                                      }))
-                                    }
-                                    className="shrink-0 rounded-lg font-extrabold border transition cursor-pointer whitespace-nowrap"
-                                    style={
-                                      isSelected
-                                        ? {
-                                            backgroundColor: "#FF5200",
-                                            color: "#FFFFFF",
-                                            borderColor: "#FF5200",
-                                            padding: "5px 10px",
-                                            fontSize: "11px",
-                                            lineHeight: "1.2",
-                                          }
-                                        : {
-                                            backgroundColor: "#FFFFFF",
-                                            color: "#FF5200",
-                                            borderColor: "#FFB794",
-                                            padding: "5px 10px",
-                                            fontSize: "11px",
-                                            lineHeight: "1.2",
-                                          }
-                                    }
-                                  >
-                                    {isSelected ? "Selected ✓" : "Choose Meal"}
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setSelectedMealsBySlot((prev) => ({
+                                          ...prev,
+                                          [section.slot]: meal,
+                                        }))
+                                      }
+                                      className="shrink-0 rounded-lg font-extrabold border transition cursor-pointer whitespace-nowrap"
+                                      style={
+                                        isSelected
+                                          ? {
+                                              backgroundColor: "#FF5200",
+                                              color: "#FFFFFF",
+                                              borderColor: "#FF5200",
+                                              padding: "5px 10px",
+                                              fontSize: "11px",
+                                              lineHeight: "1.2",
+                                            }
+                                          : {
+                                              backgroundColor: "#FFFFFF",
+                                              color: "#FF5200",
+                                              borderColor: "#FFB794",
+                                              padding: "5px 10px",
+                                              fontSize: "11px",
+                                              lineHeight: "1.2",
+                                            }
+                                      }
+                                    >
+                                      {isSelected
+                                        ? "Selected ✓"
+                                        : "Choose Meal"}
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </section>
-                ))}
+                            );
+                          })}
+                        </div>
+                      )}
+                    </section>
+                  ))
+                )}
               </div>
             </>
           )}
@@ -2017,7 +2613,7 @@ export default function SmartMessPage({
       {/* Choose a Meal Plan Modal */}
       {showPlanModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35 backdrop-blur-[2px] overflow-y-auto">
-          <div className="bg-white w-full max-w-[720px] rounded-[28px] shadow-2xl border border-gray-100 p-6 sm:p-7 my-auto">
+          <div className="bg-white w-full max-w-[720px] rounded-[28px] shadow-2xl border border-gray-100 p-6 sm:p-7 my-auto relative">
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5">
@@ -2095,14 +2691,7 @@ export default function SmartMessPage({
                   <button
                     key={plan.id}
                     type="button"
-                    onClick={() => {
-                      setDraftPlanType(plan.id);
-                      if (plan.id !== "today") {
-                        setDraftDate(todayISO);
-                      } else {
-                        setDraftDate(tomorrowISO);
-                      }
-                    }}
+                    onClick={() => handleDraftPlanChange(plan.id)}
                     className={`p-3.5 rounded-2xl border text-left transition flex items-center justify-between gap-2 cursor-pointer ${
                       selected
                         ? "border-[#FF5200] bg-[#FFF4EE] shadow-xs"
@@ -2216,7 +2805,8 @@ export default function SmartMessPage({
                   <span className="text-[#E53935]">*</span>
                 </label>
                 <span className="text-[11px] font-semibold text-[#686B78]">
-                  Choose your exact time within each limit
+                  {draftSelectedMeals.length} selected · Choose time within
+                  limit
                 </span>
               </div>
 
@@ -2349,76 +2939,159 @@ export default function SmartMessPage({
               )}
             </div>
 
-            {/* Meal Budget Row */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            {/* Dietary Preference Row (Veg Only vs Veg & Non-Veg) */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-100">
               <div className="flex items-center gap-2">
-                <svg
-                  className="w-5 h-5 text-[#FF5200]"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  viewBox="0 0 24 24"
-                >
-                  <ellipse cx="12" cy="6" rx="7" ry="3" />
-                  <path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6" />
-                  <path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6" />
-                </svg>
+                <span className="text-base">🥗</span>
                 <span className="text-sm font-extrabold text-[#1C1C1C]">
-                  Meal budget (₹)
+                  Food preference
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {[70, 100, 150].map((amt) => {
-                  const active = !isCustomBudget && draftBudget === amt;
-                  return (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => {
-                        setIsCustomBudget(false);
-                        setDraftBudget(amt);
-                      }}
-                      className={`px-4 py-1.5 rounded-xl text-sm font-bold border transition cursor-pointer ${
-                        active
-                          ? "border-[#FF5200] bg-[#FFF4EE] text-[#FF5200]"
-                          : "border-gray-200 bg-white text-[#1C1C1C] hover:border-gray-300"
-                      }`}
-                    >
-                      ₹{amt}
-                    </button>
-                  );
-                })}
-
-                {isCustomBudget ? (
-                  <div className="flex items-center border border-[#FF5200] bg-[#FFF4EE] rounded-xl px-2.5 py-1">
-                    <span className="text-sm font-bold text-[#FF5200] mr-1">
-                      ₹
-                    </span>
-                    <input
-                      type="number"
-                      min={40}
-                      max={500}
-                      value={draftBudget || ""}
-                      onChange={(e) =>
-                        setDraftBudget(
-                          e.target.value === "" ? 0 : Number(e.target.value),
-                        )
-                      }
-                      className="w-16 bg-transparent text-sm font-bold text-[#1C1C1C] focus:outline-none"
-                      autoFocus
-                    />
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsCustomBudget(true)}
-                    className="px-3.5 py-1.5 rounded-xl text-sm font-bold border border-gray-200 bg-white text-[#1C1C1C] hover:border-gray-300 transition cursor-pointer"
-                  >
-                    Custom ✎
-                  </button>
-                )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDraftDietary("veg")}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ${
+                    draftDietary === "veg"
+                      ? "border-[#1BA672] bg-[#E8F8F0] text-[#168A5B]"
+                      : "border-gray-200 bg-white text-[#3D4152] hover:border-gray-300"
+                  }`}
+                >
+                  🌿 Veg Only
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDraftDietary("both")}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ${
+                    draftDietary === "both"
+                      ? "border-[#FF5200] bg-[#FFF4EE] text-[#FF5200]"
+                      : "border-gray-200 bg-white text-[#3D4152] hover:border-gray-300"
+                  }`}
+                >
+                  🍽️ Veg &amp; Non-Veg
+                </button>
               </div>
+            </div>
+
+            {/* Plan-Aware Whole-Plan Budget Row */}
+            <div className="mt-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <svg
+                    className="w-5 h-5 text-[#FF5200]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <ellipse cx="12" cy="6" rx="7" ry="3" />
+                    <path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6" />
+                    <path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6" />
+                  </svg>
+                  <span className="text-sm font-extrabold text-[#1C1C1C]">
+                    {draftCfg.label}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {draftCfg.presets.map((amt) => {
+                    const active = !isCustomBudget && draftBudget === amt;
+                    return (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => {
+                          setIsCustomBudget(false);
+                          setDraftBudget(amt);
+                          setTimeValidationError("");
+                        }}
+                        className={`px-3.5 py-1.5 rounded-xl text-sm font-bold border transition cursor-pointer ${
+                          active
+                            ? "border-[#FF5200] bg-[#FFF4EE] text-[#FF5200]"
+                            : "border-gray-200 bg-white text-[#1C1C1C] hover:border-gray-300"
+                        }`}
+                      >
+                        ₹{amt.toLocaleString("en-IN")}
+                      </button>
+                    );
+                  })}
+
+                  {isCustomBudget ? (
+                    <div className="flex items-center border border-[#FF5200] bg-[#FFF4EE] rounded-xl px-2.5 py-1">
+                      <span className="text-sm font-bold text-[#FF5200] mr-1">
+                        ₹
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={draftCfg.maxBudget}
+                        value={draftBudget || ""}
+                        onChange={(e) => {
+                          setTimeValidationError("");
+                          setDraftBudget(
+                            e.target.value === "" ? 0 : Number(e.target.value),
+                          );
+                        }}
+                        placeholder="0"
+                        className="w-20 bg-transparent text-sm font-bold text-[#1C1C1C] focus:outline-none"
+                        autoFocus
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsCustomBudget(true)}
+                      className="px-3.5 py-1.5 rounded-xl text-sm font-bold border border-gray-200 bg-white text-[#1C1C1C] hover:border-gray-300 transition cursor-pointer"
+                    >
+                      Custom ✎
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Live Budget Breakdown or Low-Budget Inline Warning */}
+              {isDraftBudgetBelowMin ? (
+                <div className="rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 flex items-start gap-2 text-xs text-amber-900">
+                  <span className="text-sm shrink-0">⚠️</span>
+                  <p className="leading-snug">
+                    <span className="font-extrabold">
+                      Budget is below minimum required:
+                    </span>{" "}
+                    For {draftSelectedMeals.length}{" "}
+                    {draftSelectedMeals.length === 1 ? "meal" : "meals"}/day (
+                    {draftCfg.days} {draftCfg.days === 1 ? "day" : "days"}), the
+                    lowest plan cost is{" "}
+                    <span className="font-extrabold">
+                      ₹{draftMinRequiredCost.toLocaleString("en-IN")}
+                    </span>
+                    . Your final price may be higher than ₹
+                    {draftBudget.toLocaleString("en-IN")}.
+                  </p>
+                </div>
+              ) : draftBudget > 0 && draftSelectedMeals.length > 0 ? (
+                <p className="text-xs text-[#686B78]">
+                  Auto-plans{" "}
+                  <span className="font-bold text-[#1C1C1C]">
+                    {draftCfg.days * draftSelectedMeals.length} meals
+                  </span>{" "}
+                  ({draftCfg.days} {draftCfg.days === 1 ? "day" : "days"})
+                  within{" "}
+                  <span className="font-bold text-[#1BA672]">
+                    ₹{draftBudget.toLocaleString("en-IN")}
+                  </span>{" "}
+                  (~₹{draftPerDay}/day • ~₹{draftPerMeal}/meal
+                  {draftCfg.discount > 0
+                    ? ` after ${draftCfg.discount * 100}% off`
+                    : ""}
+                  )
+                </p>
+              ) : (
+                <p className="text-xs text-[#686B78]">
+                  Current budget: <span className="font-bold">₹0</span> — select
+                  your meal(s) and choose a budget above to auto-plan your menu.
+                </p>
+              )}
             </div>
 
             {/* Info Banner */}
@@ -2444,6 +3117,89 @@ export default function SmartMessPage({
             >
               Continue &amp; Explore Meals →
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Low-Budget Warning Pop-Out Dialog */}
+      {showLowBudgetWarning && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+          <div className="bg-white w-full max-w-[440px] rounded-3xl shadow-2xl border border-amber-200 p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <span className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">
+                ⚠️
+              </span>
+              <div>
+                <h3 className="text-lg font-extrabold text-[#1C1C1C] leading-tight">
+                  Budget Is Lower Than Minimum
+                </h3>
+                <p className="text-xs text-[#686B78] mt-1 leading-relaxed">
+                  You set a budget of{" "}
+                  <strong className="text-[#1C1C1C]">
+                    ₹{draftBudget.toLocaleString("en-IN")}
+                  </strong>
+                  , but the lowest possible cost for{" "}
+                  <strong className="text-[#1C1C1C]">
+                    {draftSelectedMeals.length}{" "}
+                    {draftSelectedMeals.length === 1 ? "meal" : "meals"}/day
+                  </strong>{" "}
+                  ({draftDietary === "veg" ? "Veg Only" : "Veg & Non-Veg"}) over{" "}
+                  {draftCfg.days} {draftCfg.days === 1 ? "day" : "days"} is{" "}
+                  <strong className="text-[#FF5200]">
+                    ₹{draftMinRequiredCost.toLocaleString("en-IN")}
+                  </strong>
+                  . Your actual total price may be higher.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#FFF9F5] border border-[#FCE7D9] p-3 flex items-center justify-between text-xs">
+              <div>
+                <p className="text-[#686B78] font-medium">Your Budget</p>
+                <p className="text-base font-extrabold text-[#E53935]">
+                  ₹{draftBudget.toLocaleString("en-IN")}
+                </p>
+              </div>
+              <span className="text-gray-400 font-bold">→</span>
+              <div className="text-right">
+                <p className="text-[#686B78] font-medium">Minimum Required</p>
+                <p className="text-base font-extrabold text-[#1BA672]">
+                  ₹{draftMinRequiredCost.toLocaleString("en-IN")}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftBudget(draftMinRequiredCost);
+                  commitPlan(draftMinRequiredCost);
+                }}
+                className="w-full py-3 rounded-xl text-sm font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer"
+                style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
+              >
+                Update Budget to ₹{draftMinRequiredCost.toLocaleString("en-IN")}{" "}
+                &amp; Continue
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowLowBudgetWarning(false)}
+                  className="py-2.5 rounded-xl text-xs font-extrabold border border-gray-200 bg-white text-[#3D4152] hover:bg-gray-50 transition cursor-pointer"
+                >
+                  Go Back &amp; Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => commitPlan(draftBudget)}
+                  className="py-2.5 rounded-xl text-xs font-extrabold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 transition cursor-pointer"
+                >
+                  Continue Anyway
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
