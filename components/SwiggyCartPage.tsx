@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { TrackedOrderItem } from "./OrderTracking";
 
 interface CartAddOnOption {
@@ -221,6 +221,17 @@ export default function SwiggyCartPage({
   const [couponApplied, setCouponApplied] = useState(false);
   const [billExpanded, setBillExpanded] = useState(false);
 
+  // Close the cart automatically whenever all items are removed
+  useEffect(() => {
+    if (items.length === 0) {
+      onBack();
+    }
+  }, [items.length, onBack]);
+
+  if (items.length === 0) {
+    return null;
+  }
+
   const isMessOrder =
     isMessPlan ||
     items.some(
@@ -234,13 +245,18 @@ export default function SwiggyCartPage({
     (sum, item) => sum + item.price * (item.quantity ?? 1),
     0,
   );
-  const deliveryFee = deliveryType === "express" ? 24 : 0;
-  const couponDiscount = couponApplied ? 40 : 0;
-  const gstAndCharges = Math.max(10, Math.round(itemTotal * 0.05));
-  const toPay = Math.max(
-    0,
-    itemTotal + deliveryFee + gstAndCharges + tipAmount - couponDiscount,
-  );
+  const hasItems = items.length > 0 && itemTotal > 0;
+  const deliveryFee = hasItems && deliveryType === "express" ? 24 : 0;
+  const couponDiscount = hasItems && couponApplied ? 40 : 0;
+  const gstAndCharges = hasItems
+    ? Math.max(10, Math.round(itemTotal * 0.05))
+    : 0;
+  const toPay = hasItems
+    ? Math.max(
+        0,
+        itemTotal + deliveryFee + gstAndCharges + tipAmount - couponDiscount,
+      )
+    : 0;
 
   const getItemQty = (id: string) =>
     items.find((item) => item.id === id)?.quantity ?? 0;
@@ -297,62 +313,56 @@ export default function SwiggyCartPage({
       <main className="flex-1 max-w-[780px] w-full mx-auto px-4 py-4 space-y-4">
         {/* 1. Cart Items Card */}
         <section className="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-black/5 space-y-4">
-          {items.length > 0 ? (
-            <div className="space-y-4">
-              {items.map((item) => {
-                const qty = item.quantity ?? 1;
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <span className="mt-1 w-4 h-4 rounded-xs border border-[#1BA672] flex items-center justify-center shrink-0">
-                        <span className="w-2 h-2 rounded-full bg-[#1BA672]" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-[15px] font-bold text-[#02060C] leading-snug">
-                          {item.name}
-                        </div>
-                        <div className="text-[12px] font-medium text-[#686B78] mt-0.5">
-                          {item.restaurant} · Customize ⌄
-                        </div>
+          <div className="space-y-4">
+            {items.map((item) => {
+              const qty = item.quantity ?? 1;
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-start justify-between gap-3"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className="mt-1 w-4 h-4 rounded-xs border border-[#1BA672] flex items-center justify-center shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-[#1BA672]" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-bold text-[#02060C] leading-snug">
+                        {item.name}
                       </div>
-                    </div>
-
-                    <div className="flex items-center gap-3.5 shrink-0">
-                      <div className="flex items-center gap-3 px-2.5 py-1 rounded-xl border border-black/15 bg-white shadow-2xs text-[13.5px] font-extrabold">
-                        <button
-                          type="button"
-                          onClick={() => onChangeQty(item.id, -1)}
-                          style={{ color: "#1BA672" }}
-                          className="cursor-pointer px-0.5"
-                        >
-                          −
-                        </button>
-                        <span className="text-[#02060C]">{qty}</span>
-                        <button
-                          type="button"
-                          onClick={() => onChangeQty(item.id, 1)}
-                          style={{ color: "#1BA672" }}
-                          className="cursor-pointer px-0.5"
-                        >
-                          +
-                        </button>
+                      <div className="text-[12px] font-medium text-[#686B78] mt-0.5">
+                        {item.restaurant} · Customize ⌄
                       </div>
-                      <span className="text-[14.5px] font-bold text-[#02060C] w-14 text-right">
-                        ₹{item.price * qty}
-                      </span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="py-6 text-center text-[14px] text-[#686B78]">
-              Your cart is empty.
-            </div>
-          )}
+
+                  <div className="flex items-center gap-3.5 shrink-0">
+                    <div className="flex items-center gap-3 px-2.5 py-1 rounded-xl border border-black/15 bg-white shadow-2xs text-[13.5px] font-extrabold">
+                      <button
+                        type="button"
+                        onClick={() => onChangeQty(item.id, -1)}
+                        style={{ color: "#1BA672" }}
+                        className="cursor-pointer px-0.5"
+                      >
+                        −
+                      </button>
+                      <span className="text-[#02060C]">{qty}</span>
+                      <button
+                        type="button"
+                        onClick={() => onChangeQty(item.id, 1)}
+                        style={{ color: "#1BA672" }}
+                        className="cursor-pointer px-0.5"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="text-[14.5px] font-bold text-[#02060C] w-14 text-right">
+                      ₹{item.price * qty}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
           {/* Action Chips Row */}
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -1007,7 +1017,7 @@ export default function SwiggyCartPage({
 
           <button
             type="button"
-            disabled={items.length === 0}
+            disabled={!hasItems}
             onClick={() => onProceedToPay(items)}
             className="flex-1 max-w-[360px] py-3.5 px-6 rounded-xl text-[15.5px] font-extrabold shadow-sm hover:opacity-95 disabled:opacity-50 transition cursor-pointer"
             style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
