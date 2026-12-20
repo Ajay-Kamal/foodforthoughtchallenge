@@ -904,7 +904,7 @@ export default function SmartMessPage({
     );
   };
 
-  // Load saved plan if present; otherwise open modal with all options at 0
+  // Open modal on mount with zero defaults
   useEffect(() => {
     if (!todayISO) return;
     if (!draftDate) setDraftDate(tomorrowISO);
@@ -1024,7 +1024,6 @@ export default function SmartMessPage({
     setTimeValidationError("");
     setActiveFilters([]);
     setExpandedSlot(null);
-
   };
 
   const handleConfirmPlanModal = () => {
@@ -1245,6 +1244,67 @@ export default function SmartMessPage({
     [draftPlanType, effectiveDraftDate],
   );
 
+  // Persist the exact Mess subscription settings & chosen dishes for OrderTracking
+  const saveActiveMessPlanForTracking = () => {
+    if (!activePlan) return;
+    try {
+      const todayMealsSnapshot: Partial<
+        Record<
+          MealSlot,
+          { name: string; price: number; image: string; restaurant: string }
+        >
+      > = {};
+      activeSlots.forEach((slot) => {
+        const m = selectedMealsBySlot[slot];
+        todayMealsSnapshot[slot] = {
+          name: m.name,
+          price: m.price,
+          image: m.image,
+          restaurant: m.restaurant,
+        };
+      });
+
+      const weeklyScheduleSnapshot = weekSchedule.map((day, dayIdx) => {
+        const dayISO = addDays(
+          isMonthly ? planStartISO : weekMondayISO,
+          dayIdx,
+        );
+        const dayMeals: Partial<
+          Record<
+            MealSlot,
+            { name: string; price: number; image: string; restaurant: string }
+          >
+        > = {};
+        activeSlots.forEach((slot) => {
+          const m = getMealById(slot, day.meals[slot], currentDietary);
+          dayMeals[slot] = {
+            name: m.name,
+            price: m.price,
+            image: m.image,
+            restaurant: m.restaurant,
+          };
+        });
+        return {
+          enabled: day.enabled,
+          dateISO: dayISO,
+          meals: dayMeals,
+        };
+      });
+
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          ...activePlan,
+          selectedMeals: activeSlots,
+          todayMeals: todayMealsSnapshot,
+          weeklySchedule: weeklyScheduleSnapshot,
+        }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const handleConfirmTodaysPlan = () => {
     if (!hasSavedPlan || activeSlots.length === 0) {
       openModalToChangePlan();
@@ -1254,6 +1314,8 @@ export default function SmartMessPage({
       handleConfirmSubscriptionPlan();
       return;
     }
+    saveActiveMessPlanForTracking();
+
     const chosenNames = activeSlots
       .map((slot) => selectedMealsBySlot[slot].name)
       .join(" + ");
@@ -1274,6 +1336,8 @@ export default function SmartMessPage({
       openModalToChangePlan();
       return;
     }
+    saveActiveMessPlanForTracking();
+
     const firstSlot = activeSlots[0] || "Breakfast";
     const firstMeal = getMealById(
       firstSlot,

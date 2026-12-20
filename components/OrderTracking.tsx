@@ -25,6 +25,19 @@ export interface SmartAddOnItem {
 type MessMealSlot = "Breakfast" | "Lunch" | "Dinner";
 type MessPlanType = "today" | "weekly" | "monthly";
 
+interface SavedDishSnapshot {
+  name: string;
+  price: number;
+  image: string;
+  restaurant?: string;
+}
+
+interface SavedDaySchedule {
+  enabled: boolean;
+  dateISO: string;
+  meals: Partial<Record<MessMealSlot, SavedDishSnapshot>>;
+}
+
 interface SavedMessPlan {
   planType?: MessPlanType;
   startDate?: string; // YYYY-MM-DD
@@ -32,6 +45,8 @@ interface SavedMessPlan {
   selectedMeals?: MessMealSlot[];
   mealTimes?: Partial<Record<MessMealSlot, string>>;
   address?: string;
+  todayMeals?: Partial<Record<MessMealSlot, SavedDishSnapshot>>;
+  weeklySchedule?: SavedDaySchedule[];
 }
 
 interface ScheduledDish {
@@ -272,6 +287,14 @@ function getRelativeDayLabel(target: Date): string {
   });
 }
 
+function inferSlotsFromOrderItems(items: TrackedOrderItem[]): MessMealSlot[] {
+  const combined = items.map((i) => `${i.id} ${i.name}`).join(" ");
+  const matched = MEAL_SLOT_ORDER.filter((slot) =>
+    new RegExp(`\\b${slot}\\b`, "i").test(combined),
+  );
+  return matched.length > 0 ? matched : ["Lunch"];
+}
+
 const SMART_ADDONS: SmartAddOnItem[] = [
   {
     id: "addon-chicken-65",
@@ -447,7 +470,7 @@ export default function OrderTracking({
   onOpenAddOns,
   isMessOrder: isMessOrderProp,
 }: OrderTrackingProps) {
-  const [secondsLeft, setSecondsLeft] = useState(300); // 05:00 countdown
+  const [secondsLeft, setSecondsLeft] = useState(300);
   const [activeTab, setActiveTab] = useState<"same" | "route">("same");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [orderItems, setOrderItems] = useState<TrackedOrderItem[]>(items);
@@ -466,6 +489,7 @@ export default function OrderTracking({
   const [savedMessPlan, setSavedMessPlan] = useState<SavedMessPlan | null>(
     null,
   );
+  const [selectedWeekIdx, setSelectedWeekIdx] = useState(0);
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [messOutForDelivery, setMessOutForDelivery] = useState(false);
@@ -487,7 +511,7 @@ export default function OrderTracking({
     setOrderItems(items);
   }, [items]);
 
-  // Load saved Smart Mess plan & generate 4-digit handover code (shown when out for delivery)
+  // Load saved Smart Mess plan from localStorage & generate 4-digit handover code
   useEffect(() => {
     if (!isMessOrder) {
       setHandoverCode("");
@@ -498,8 +522,20 @@ export default function OrderTracking({
 
     const uniqueCode = String(Math.floor(1000 + Math.random() * 9000));
     setHandoverCode(uniqueCode);
+    setSelectedWeekIdx(0);
+    setSelectedDayIdx(0);
 
-    setSavedMessPlan(null);
+    try {
+      const raw = window.localStorage.getItem(MESS_PLAN_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as SavedMessPlan;
+        setSavedMessPlan(parsed);
+      } else {
+        setSavedMessPlan(null);
+      }
+    } catch {
+      setSavedMessPlan(null);
+    }
   }, [isMessOrder, items]);
 
   useEffect(() => {
@@ -772,23 +808,29 @@ export default function OrderTracking({
   );
 
   // ============================================================================
-  // SMART MESS POST-PAYMENT VIEW (Scheduled Confirmation until Out for Delivery)
+  // SMART MESS POST-PAYMENT VIEW (Connected directly to Smart Mess subscription)
   // ============================================================================
   if (isMessOrder && !messOutForDelivery) {
     const inferredPlanType: MessPlanType =
       savedMessPlan?.planType ??
-      (/monthly/i.test(orderItems[0]?.name ?? "")
+      (orderItems.some(
+        (i) => String(i.id).includes("monthly") || /monthly/i.test(i.name),
+      )
         ? "monthly"
-        : /today/i.test(orderItems[0]?.name ?? "")
+        : orderItems.some(
+              (i) => String(i.id).includes("today") || /today/i.test(i.name),
+            )
           ? "today"
           : "weekly");
 
-    const planLabel =
-      inferredPlanType === "monthly"
-        ? "Monthly plan"
-        : inferredPlanType === "today"
-          ? "Today's plan"
-          : "Weekly plan";
+    const isSingleDayPlan = inferredPlanType === "today";
+    const isMonthlyPlan = inferredPlanType === "monthly";
+
+    const planLabel = isMonthlyPlan
+      ? "Monthly plan"
+      : isSingleDayPlan
+        ? "Single-day meal"
+        : "Weekly plan";
 
     const startDateObj = parseLocalDate(savedMessPlan?.startDate);
     const endDateObj = savedMessPlan?.endDate
@@ -797,11 +839,7 @@ export default function OrderTracking({
           const d = new Date(startDateObj);
           d.setDate(
             d.getDate() +
-              (inferredPlanType === "monthly"
-                ? 29
-                : inferredPlanType === "today"
-                  ? 0
-                  : 6),
+              (isMonthlyPlan ? 29 : isSingleDayPlan ? 0 : 6),
           );
           return d;
         })();
@@ -809,80 +847,178 @@ export default function OrderTracking({
     const dateRangeLabel = formatDateRange(
       startDateObj,
       endDateObj,
-      inferredPlanType === "today",
+      isSingleDayPlan,
     );
 
+    // Strictly show ONLY the slots the user selected in Smart Mess
     const activeSlots: MessMealSlot[] =
       savedMessPlan?.selectedMeals && savedMessPlan.selectedMeals.length > 0
         ? MEAL_SLOT_ORDER.filter((slot) =>
             savedMessPlan.selectedMeals?.includes(slot),
           )
-        : MEAL_SLOT_ORDER;
+        : inferSlotsFromOrderItems(orderItems);
 
     const deliveryAddress =
       savedMessPlan?.address?.trim() || "Campus hostel gate";
 
-    const dayCount = inferredPlanType === "today" ? 1 : 7;
-    const dayPills = Array.from({ length: dayCount }, (_, idx) => {
-      const date = new Date(startDateObj);
-      date.setDate(startDateObj.getDate() + idx);
-      return {
-        idx,
-        dayShort: date.toLocaleDateString("en-US", { weekday: "short" }),
-        dateNum: date.getDate(),
-        dateObj: date,
-      };
-    });
+    type ScheduledDayEntry = {
+      dayShort: string;
+      dateNum: number;
+      monthShort: string;
+      dateObj: Date;
+      savedDay: SavedDaySchedule | null;
+      templateIdx: number;
+    };
 
-    const safeDayIdx = Math.min(selectedDayIdx, dayPills.length - 1);
-    const activeDay = dayPills[safeDayIdx];
+    const savedTemplate = savedMessPlan?.weeklySchedule ?? [];
 
-    const mealsForSelectedDay = activeSlots.map((slot) => {
-      const menuList = MESS_DAILY_MENU[slot];
-      const defaultDish = menuList[safeDayIdx % menuList.length];
-      const isSingleDishToday =
-        inferredPlanType === "today" &&
-        orderItems.length === 1 &&
-        !/plan/i.test(orderItems[0].name) &&
-        activeSlots.length === 1;
+    // Build all scheduled days across the plan (1 day, 7 days, or full month)
+    const allScheduledDays: ScheduledDayEntry[] = (() => {
+      if (isSingleDayPlan) {
+        return [
+          {
+            dayShort: startDateObj.toLocaleDateString("en-US", {
+              weekday: "short",
+            }),
+            dateNum: startDateObj.getDate(),
+            monthShort: startDateObj.toLocaleDateString("en-US", {
+              month: "short",
+            }),
+            dateObj: startDateObj,
+            savedDay: null,
+            templateIdx: 0,
+          },
+        ];
+      }
 
-      const dishName = isSingleDishToday ? orderItems[0].name : defaultDish.name;
-      const dishPrice = isSingleDishToday
-        ? orderItems[0].price
-        : defaultDish.price;
-      const dishImage =
-        (isSingleDishToday && orderItems[0].image) || defaultDish.image;
+      if (isMonthlyPlan) {
+        const diffDays = Math.round(
+          (endDateObj.getTime() - startDateObj.getTime()) /
+            (1000 * 60 * 60 * 24),
+        );
+        const totalSpanDays = Math.min(31, Math.max(28, diffDays + 1));
+        const list: ScheduledDayEntry[] = [];
 
-      const timeStr = formatTime12h(
-        savedMessPlan?.mealTimes?.[slot] || DEFAULT_MEAL_TIMES[slot],
-      );
+        for (let i = 0; i < totalSpanDays; i++) {
+          const dt = new Date(startDateObj);
+          dt.setDate(startDateObj.getDate() + i);
+          const templateDay =
+            savedTemplate.length > 0
+              ? savedTemplate[i % savedTemplate.length]
+              : null;
+          if (templateDay && !templateDay.enabled) continue;
 
-      return {
-        slot,
-        dishName,
-        dishPrice,
-        dishImage,
-        timeStr,
-      };
-    });
+          list.push({
+            dayShort: dt.toLocaleDateString("en-US", { weekday: "short" }),
+            dateNum: dt.getDate(),
+            monthShort: dt.toLocaleDateString("en-US", { month: "short" }),
+            dateObj: dt,
+            savedDay: templateDay,
+            templateIdx: i % 7,
+          });
+        }
+        return list;
+      }
 
-    const firstSlot = activeSlots[0] ?? "Breakfast";
-    const nextMealDish = MESS_DAILY_MENU[firstSlot][0];
-    const nextMealName =
-      inferredPlanType === "today" &&
-      orderItems.length === 1 &&
-      !/plan/i.test(orderItems[0].name)
-        ? orderItems[0].name
-        : nextMealDish.name;
-    const nextMealImage =
-      (inferredPlanType === "today" &&
-        orderItems.length === 1 &&
-        orderItems[0].image) ||
-      nextMealDish.image;
-    const nextMealTime = formatTime12h(
-      savedMessPlan?.mealTimes?.[firstSlot] || DEFAULT_MEAL_TIMES[firstSlot],
+      // Weekly plan
+      const enabledSavedDays = savedTemplate.filter((d) => d.enabled);
+      if (enabledSavedDays.length > 0) {
+        return enabledSavedDays.map((day, idx) => {
+          const dt = parseLocalDate(day.dateISO);
+          return {
+            dayShort: dt.toLocaleDateString("en-US", { weekday: "short" }),
+            dateNum: dt.getDate(),
+            monthShort: dt.toLocaleDateString("en-US", { month: "short" }),
+            dateObj: dt,
+            savedDay: day,
+            templateIdx: idx % 7,
+          };
+        });
+      }
+
+      return Array.from({ length: 7 }, (_, idx) => {
+        const dt = new Date(startDateObj);
+        dt.setDate(startDateObj.getDate() + idx);
+        return {
+          dayShort: dt.toLocaleDateString("en-US", { weekday: "short" }),
+          dateNum: dt.getDate(),
+          monthShort: dt.toLocaleDateString("en-US", { month: "short" }),
+          dateObj: dt,
+          savedDay: null,
+          templateIdx: idx % 7,
+        };
+      });
+    })();
+
+    // Group Monthly days into Weeks (7 days per week)
+    const weekChunks: ScheduledDayEntry[][] = [];
+    for (let i = 0; i < allScheduledDays.length; i += 7) {
+      weekChunks.push(allScheduledDays.slice(i, i + 7));
+    }
+
+    const safeWeekIdx = Math.min(
+      selectedWeekIdx,
+      Math.max(0, weekChunks.length - 1),
     );
-    const nextMealDayLabel = getRelativeDayLabel(startDateObj);
+    const visibleDayPills = isMonthlyPlan
+      ? (weekChunks[safeWeekIdx] ?? [])
+      : allScheduledDays;
+
+    const safeDayIdx = Math.min(
+      selectedDayIdx,
+      Math.max(0, visibleDayPills.length - 1),
+    );
+    const activeDayEntry = visibleDayPills[safeDayIdx] ?? allScheduledDays[0];
+
+    const getMealsForEntry = (entry: ScheduledDayEntry | undefined) => {
+      const idxForMenu = entry?.templateIdx ?? 0;
+      return activeSlots.map((slot) => {
+        const savedSlotDish = isSingleDayPlan
+          ? savedMessPlan?.todayMeals?.[slot]
+          : entry?.savedDay?.meals?.[slot];
+
+        const fallbackDish =
+          MESS_DAILY_MENU[slot][idxForMenu % MESS_DAILY_MENU[slot].length];
+
+        const isSingleItemFallback =
+          !savedSlotDish &&
+          isSingleDayPlan &&
+          orderItems.length === 1 &&
+          activeSlots.length === 1;
+
+        const dishName =
+          savedSlotDish?.name ||
+          (isSingleItemFallback
+            ? orderItems[0].name.replace(/\s*\(Smart Mess.*?\)\s*$/i, "")
+            : fallbackDish.name);
+        const dishPrice =
+          savedSlotDish?.price ??
+          (isSingleItemFallback ? orderItems[0].price : fallbackDish.price);
+        const dishImage =
+          savedSlotDish?.image ||
+          (isSingleItemFallback && orderItems[0].image) ||
+          fallbackDish.image;
+
+        const timeStr = formatTime12h(
+          savedMessPlan?.mealTimes?.[slot] || DEFAULT_MEAL_TIMES[slot],
+        );
+
+        return {
+          slot,
+          dishName,
+          dishPrice,
+          dishImage,
+          timeStr,
+        };
+      });
+    };
+
+    const mealsForSelectedDay = getMealsForEntry(activeDayEntry);
+    // Keep "Next meal" pinned to the very first scheduled day of the plan
+    const firstDayEntry = allScheduledDays[0];
+    const firstScheduledMeal = getMealsForEntry(firstDayEntry)[0];
+    const nextMealDateObj = firstDayEntry?.dateObj ?? startDateObj;
+    const nextMealDayLabel = getRelativeDayLabel(nextMealDateObj);
 
     const progressSteps = [
       { label: "Payment successful", done: true },
@@ -925,7 +1061,7 @@ export default function OrderTracking({
 
           {/* 2-Column Confirmed Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT COLUMN: Confirmation Banner + Upcoming Meals */}
+            {/* LEFT COLUMN: Confirmation Banner + Scheduled Meals */}
             <div className="lg:col-span-8 space-y-5">
               {/* Confirmation Banner Card */}
               <section
@@ -954,10 +1090,14 @@ export default function OrderTracking({
                   </span>
                   <div>
                     <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#02060C] leading-tight">
-                      Meal plan confirmed!
+                      {isSingleDayPlan
+                        ? "Meal order confirmed!"
+                        : "Meal plan confirmed!"}
                     </h1>
                     <p className="text-[14px] font-medium text-[#3D4152] mt-0.5">
-                      Your meals are booked and paid for.
+                      {isSingleDayPlan
+                        ? "Your scheduled meal is booked and paid for."
+                        : "Your meals are booked and paid for."}
                     </p>
                   </div>
                 </div>
@@ -1011,52 +1151,126 @@ export default function OrderTracking({
                 </div>
               </section>
 
-              {/* Upcoming Meals Section */}
+              {/* Meals Section: Multi-day "Upcoming meals" ONLY for Weekly/Monthly subscriptions */}
               <section className="space-y-4">
-                <h2 className="text-[20px] font-extrabold tracking-tight text-[#02060C]">
-                  Upcoming meals
-                </h2>
+                {!isSingleDayPlan ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-[20px] font-extrabold tracking-tight text-[#02060C]">
+                          Upcoming meals
+                        </h2>
+                        {isMonthlyPlan && (
+                          <p className="text-[12px] font-semibold text-[#686B78] mt-0.5">
+                            {allScheduledDays.length} scheduled days across{" "}
+                            {weekChunks.length} weeks
+                          </p>
+                        )}
+                      </div>
 
-                {/* Day Selector Strip */}
-                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-                  {dayPills.map((pill) => {
-                    const isActive = pill.idx === activeDay.idx;
-                    return (
-                      <button
-                        key={pill.idx}
-                        type="button"
-                        onClick={() => setSelectedDayIdx(pill.idx)}
-                        className="rounded-xl py-2.5 px-2 text-center transition cursor-pointer border"
-                        style={
-                          isActive
-                            ? {
-                                backgroundColor: "#FF5200",
-                                borderColor: "#FF5200",
-                                color: "#FFFFFF",
-                              }
-                            : {
-                                backgroundColor: "#FFFFFF",
-                                borderColor: "rgba(2,6,12,0.08)",
-                                color: "#282C3F",
-                              }
-                        }
-                      >
-                        <div
-                          className={`text-[12px] font-semibold ${
-                            isActive ? "text-white/90" : "text-[#686B78]"
-                          }`}
-                        >
-                          {pill.dayShort}
+                      {/* Week Switcher for Monthly Plan */}
+                      {isMonthlyPlan && weekChunks.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-xl border border-black/8 shadow-2xs">
+                          {weekChunks.map((chunk, wIdx) => {
+                            const isActiveWeek = wIdx === safeWeekIdx;
+                            const firstInChunk = chunk[0];
+                            const lastInChunk = chunk[chunk.length - 1];
+                            const rangeTitle =
+                              firstInChunk && lastInChunk
+                                ? `${firstInChunk.dateNum} ${firstInChunk.monthShort} – ${lastInChunk.dateNum} ${lastInChunk.monthShort}`
+                                : `Week ${wIdx + 1}`;
+                            return (
+                              <button
+                                key={wIdx}
+                                type="button"
+                                title={rangeTitle}
+                                onClick={() => {
+                                  setSelectedWeekIdx(wIdx);
+                                  setSelectedDayIdx(0);
+                                }}
+                                className="px-3 py-1.5 rounded-lg text-[12px] font-extrabold transition cursor-pointer"
+                                style={
+                                  isActiveWeek
+                                    ? {
+                                        backgroundColor: "#FF5200",
+                                        color: "#FFFFFF",
+                                      }
+                                    : {
+                                        backgroundColor: "transparent",
+                                        color: "#3D4152",
+                                      }
+                                }
+                              >
+                                Week {wIdx + 1}
+                              </button>
+                            );
+                          })}
                         </div>
-                        <div className="text-[16px] font-extrabold mt-0.5 leading-none">
-                          {pill.dateNum}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                      )}
+                    </div>
 
-                {/* Scheduled Meal Rows */}
+                    {/* Day Selector Strip (Subscriptions only) */}
+                    <div
+                      className="grid gap-2"
+                      style={{
+                        gridTemplateColumns: `repeat(${Math.min(Math.max(visibleDayPills.length, 1), 7)}, minmax(0, 1fr))`,
+                      }}
+                    >
+                      {visibleDayPills.map((pill, idx) => {
+                        const isActive = idx === safeDayIdx;
+                        return (
+                          <button
+                            key={`${safeWeekIdx}-${idx}`}
+                            type="button"
+                            onClick={() => setSelectedDayIdx(idx)}
+                            className="rounded-xl py-2.5 px-2 text-center transition cursor-pointer border"
+                            style={
+                              isActive
+                                ? {
+                                    backgroundColor: "#FF5200",
+                                    borderColor: "#FF5200",
+                                    color: "#FFFFFF",
+                                  }
+                                : {
+                                    backgroundColor: "#FFFFFF",
+                                    borderColor: "rgba(2,6,12,0.08)",
+                                    color: "#282C3F",
+                                  }
+                            }
+                          >
+                            <div
+                              className={`text-[12px] font-semibold ${
+                                isActive ? "text-white/90" : "text-[#686B78]"
+                              }`}
+                            >
+                              {pill.dayShort}
+                            </div>
+                            <div className="text-[16px] font-extrabold mt-0.5 leading-none">
+                              {pill.dateNum}
+                            </div>
+                            {isMonthlyPlan && (
+                              <div
+                                className={`text-[10px] font-bold mt-1 uppercase tracking-wide ${
+                                  isActive ? "text-white/85" : "text-[#9CA3AF]"
+                                }`}
+                              >
+                                {pill.monthShort}
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  <h2 className="text-[20px] font-extrabold tracking-tight text-[#02060C]">
+                    {mealsForSelectedDay.length === 1
+                      ? "Your scheduled meal"
+                      : "Your scheduled meals"}
+                  </h2>
+                )}
+
+                {/* Scheduled Meal Rows (Strictly selected slots only) */}
                 <div className="space-y-3">
                   {mealsForSelectedDay.map((meal) => (
                     <div
@@ -1142,40 +1356,44 @@ export default function OrderTracking({
                   Next meal
                 </h2>
 
-                <div className="flex items-center gap-3.5">
-                  <img
-                    src={nextMealImage}
-                    alt={nextMealName}
-                    className="w-24 h-20 rounded-xl object-cover shrink-0 bg-[#F4F5F7]"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[12.5px] font-semibold text-[#686B78]">
-                      {nextMealDayLabel}, {nextMealTime}
+                {firstScheduledMeal && (
+                  <div className="flex items-center gap-3.5">
+                    <img
+                      src={firstScheduledMeal.dishImage}
+                      alt={firstScheduledMeal.dishName}
+                      className="w-24 h-20 rounded-xl object-cover shrink-0 bg-[#F4F5F7]"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-semibold text-[#686B78]">
+                        {nextMealDayLabel}, {firstScheduledMeal.timeStr}
+                      </div>
+                      <div className="text-[16px] font-extrabold text-[#02060C] leading-snug mt-0.5 truncate">
+                        {firstScheduledMeal.dishName}
+                      </div>
+                      <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11.5px] font-bold"
+                          style={{
+                            backgroundColor: "#FFF2E8",
+                            color: "#FF5200",
+                          }}
+                        >
+                          <svg
+                            className="w-3 h-3"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                          >
+                            <rect x="3" y="4" width="18" height="18" rx="2" />
+                            <path d="M16 2v4M8 2v4M3 10h18" />
+                          </svg>
+                          {firstScheduledMeal.slot} · Scheduled
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-[16px] font-extrabold text-[#02060C] leading-snug mt-0.5 truncate">
-                      {nextMealName}
-                    </div>
-                    <span
-                      className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11.5px] font-bold"
-                      style={{
-                        backgroundColor: "#FFF2E8",
-                        color: "#FF5200",
-                      }}
-                    >
-                      <svg
-                        className="w-3 h-3"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                      >
-                        <rect x="3" y="4" width="18" height="18" rx="2" />
-                        <path d="M16 2v4M8 2v4M3 10h18" />
-                      </svg>
-                      Scheduled
-                    </span>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Delivery Address */}
