@@ -12,16 +12,34 @@ export default function CartPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setItems(flowStore.cartItems);
-    setReady(true);
-  }, []);
+    try {
+      const parsed: TrackedOrderItem[] = JSON.parse(
+        window.localStorage.getItem("fft-cart-items") || "[]",
+      );
+      const valid = Array.isArray(parsed)
+        ? parsed.filter((item) => (item.quantity ?? 1) > 0)
+        : [];
+      setItems(valid);
 
-  const saveItems = (next: TrackedOrderItem[]) => {
+      if (valid.length === 0) {
+        window.localStorage.setItem("fft-cart-items", "[]");
+        window.localStorage.setItem("fft-cart", "{}");
+        window.localStorage.setItem("fft-cart-addons", "[]");
+        router.replace("/");
+      }
+    } catch {
+      setItems([]);
+      router.replace("/");
+    }
+    setReady(true);
+  }, [router]);
+
+  const syncStorage = (next: TrackedOrderItem[]) => {
     setItems(next);
-    flowStore.cartItems = next;
+    window.localStorage.setItem("fft-cart-items", JSON.stringify(next));
   };
 
-  if (!ready) return null;
+  if (!ready || items.length === 0) return null;
 
   return (
     <SwiggyCartPage
@@ -31,23 +49,30 @@ export default function CartPage() {
       onChangeQty={(id, delta) => {
         const next = items
           .map((item) =>
-            item.id === id
-              ? { ...item, quantity: Math.max(0, (item.quantity ?? 1) + delta) }
+            String(item.id) === String(id)
+              ? { ...item, quantity: (item.quantity ?? 1) + delta }
               : item,
           )
           .filter((item) => (item.quantity ?? 0) > 0);
         saveItems(next);
 
         if (typeof id === "number") {
+          const cart = JSON.parse(window.localStorage.getItem("fft-cart") || "{}");
           const nextQuantity = next.find((item) => item.id === id)?.quantity ?? 0;
-          if (nextQuantity > 0) flowStore.cart[id] = nextQuantity;
-          else delete flowStore.cart[id];
+          if (nextQuantity > 0) cart[id] = nextQuantity;
+          else delete cart[id];
+          window.localStorage.setItem("fft-cart", JSON.stringify(cart));
         } else {
-          flowStore.cartAddOns = next.filter((item) => typeof item.id === "string");
+          window.localStorage.setItem(
+            "fft-cart-addons",
+            JSON.stringify(next.filter((item) => typeof item.id === "string")),
+          );
         }
       }}
       onAddSmartItem={(smartItem) => {
-        const index = items.findIndex((item) => item.id === smartItem.id);
+        const index = items.findIndex(
+          (item) => String(item.id) === String(smartItem.id),
+        );
         const next =
           index >= 0
             ? items.map((item, i) =>
@@ -57,10 +82,13 @@ export default function CartPage() {
               )
             : [...items, smartItem];
         saveItems(next);
-        flowStore.cartAddOns = next.filter((item) => typeof item.id === "string");
+        window.localStorage.setItem(
+          "fft-cart-addons",
+          JSON.stringify(next.filter((item) => typeof item.id === "string")),
+        );
       }}
       onProceedToPay={(finalItems, totalAmount) => {
-        flowStore.checkout = { items: finalItems, totalAmount };
+        window.localStorage.setItem("fft-checkout", JSON.stringify({ items: finalItems, totalAmount }));
         router.push("/checkout");
       }}
     />
