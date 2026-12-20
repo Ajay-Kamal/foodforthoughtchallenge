@@ -74,7 +74,9 @@ export default function CartPage() {
       }}
       onProceedToPay={(finalItems, totalAmount) => {
         flowStore.checkout = { items: finalItems, totalAmount };
-        router.push("/checkout");
+        router.push(
+          `/checkout?order=${encodeURIComponent(JSON.stringify({ items: finalItems, totalAmount }))}`,
+        );
       }}
     />
   );
