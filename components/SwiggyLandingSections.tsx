@@ -153,36 +153,13 @@ export function SwiggyBottomSections() {
                 {/* Dynamic Island */}
                 <div className="mb-4 h-3.5 w-14 rounded-full bg-[#0B0D11]" />
 
-                {/* Sharp SVG QR Code */}
+                {/* App Download QR Code */}
                 <div className="rounded-xl border border-[#E5E7EB] bg-white p-2 shadow-2xs">
-                  <svg
-                    viewBox="0 0 29 29"
-                    className="h-28 w-28"
-                    shapeRendering="crispEdges"
-                    aria-label="Swiggy App QR Code"
-                  >
-                    <rect width="29" height="29" fill="#FFFFFF" />
-                    {/* Top-Left Finder */}
-                    <path
-                      d="M1 1h7v7H1V1zm1 1v5h5V2H2zm1 1h3v3H3V3z"
-                      fill="#02060C"
-                    />
-                    {/* Top-Right Finder */}
-                    <path
-                      d="M21 1h7v7h-7V1zm1 1v5h5V2h-5zm1 1h3v3h-3V3z"
-                      fill="#02060C"
-                    />
-                    {/* Bottom-Left Finder */}
-                    <path
-                      d="M1 21h7v7H1v-7zm1 1v5h5v-5H2zm1 1h3v3H3v-3z"
-                      fill="#02060C"
-                    />
-                    {/* Alignment & Data Modules */}
-                    <path
-                      d="M10 1h2v1h-2V1zm4 0h1v2h-1V1zm3 0h2v1h-2V1zm-7 2h1v2h-1V3zm3 0h3v1h-3V3zm5 1h1v2h-1V4zM10 6h2v2h-2V6zm4 0h1v1h-1V6zm2 1h3v1h-3V7zM1 10h2v1H1v-1zm4 0h2v2H5v-2zm4 0h1v3H9v-3zm3 0h2v1h-2v-1zm4 0h3v2h-3v-2zm5 0h2v1h-2v-1zm4 0h3v2h-3v-2zM2 12h2v2H2v-2zm9 1h2v2h-2v-2zm4 1h2v2h-2v-2zm5 0h2v3h-2v-3zm4 0h3v1h-3v-1zM1 15h1v3H1v-3zm3 1h3v1H4v-1zm4 0h2v2H8v-2zm5 1h3v2h-3v-2zm5 0h1v2h-1v-2zm6 0h3v2h-3v-2zM2 18h2v2H2v-2zm4 1h2v1H6v-1zm5 0h1v2h-1v-2zm4 1h2v2h-2v-2zm4 0h4v4h-4v-4zm1 1v2h2v-2h-2zm4-1h2v2h-2v-2zM10 22h2v2h-2v-2zm3 1h2v2h-2v-2zm3 1h1v3h-1v-3zm-6 2h2v2h-2v-2zm4 0h1v2h-1v-2zm4 0h3v2h-3v-2zm5 0h2v2h-2v-2zm4 0h2v2h-2v-2z"
-                      fill="#02060C"
-                    />
-                  </svg>
+                  <img
+                    src="/qr-code.png"
+                    alt="Swiggy App QR Code"
+                    className="h-28 w-28 object-contain"
+                  />
                 </div>
 
                 <p className="mt-2.5 text-xs font-extrabold tracking-tight text-[#FF5200]">

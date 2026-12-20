@@ -32,7 +32,10 @@ interface SwiggyCartPageProps {
   onBack: () => void;
   onChangeQty: (id: string | number, delta: number) => void;
   onAddSmartItem: (item: TrackedOrderItem) => void;
-  onProceedToPay: (finalItems: TrackedOrderItem[]) => void;
+  onProceedToPay: (
+    finalItems: TrackedOrderItem[],
+    totalAmount: number,
+  ) => void;
 }
 
 const SAME_RESTAURANT_ITEMS: CartAddOnOption[] = [
@@ -995,7 +998,7 @@ export default function SwiggyCartPage({
           <button
             type="button"
             disabled={items.length === 0}
-            onClick={() => onProceedToPay(items)}
+            onClick={() => onProceedToPay(items, toPay)}
             className="flex-1 max-w-[360px] py-3.5 px-6 rounded-xl text-[15.5px] font-extrabold shadow-sm hover:opacity-95 disabled:opacity-50 transition cursor-pointer"
             style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
           >

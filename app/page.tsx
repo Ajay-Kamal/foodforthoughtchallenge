@@ -1,15 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import OrderTracking, {
-  type TrackedOrderItem as OrderedItem,
-} from "@/components/OrderTracking";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type TrackedOrderItem as OrderedItem } from "@/components/OrderTracking";
 import {
   InstamartSection,
   SwiggyBottomSections,
 } from "@/components/SwiggyLandingSections";
-import SwiggyCartPage from "@/components/SwiggyCartPage";
-import SmartMessPage from "@/components/SmartMessPage";
 
 type Restaurant = {
   id: number;
@@ -239,17 +236,46 @@ const mindCategories = [
 const filters = ["Rating 4.5+", "Under ₹300", "Fast delivery"];
 
 export default function Home() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [favorites, setFavorites] = useState<number[]>([]);
   const [cart, setCart] = useState<Record<number, number>>({});
-  const [messOpen, setMessOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [confirmedItems, setConfirmedItems] = useState<OrderedItem[] | null>(
-    null,
-  );
   const [cartAddOns, setCartAddOns] = useState<OrderedItem[]>([]);
+  const [storageReady, setStorageReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const storedCart = window.localStorage.getItem("fft-cart");
+      const storedAddOns = window.localStorage.getItem("fft-cart-addons");
+      if (storedCart) setCart(JSON.parse(storedCart));
+      if (storedAddOns) setCartAddOns(JSON.parse(storedAddOns));
+    } catch {}
+    setStorageReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!storageReady) return;
+    window.localStorage.setItem("fft-cart", JSON.stringify(cart));
+    window.localStorage.setItem("fft-cart-addons", JSON.stringify(cartAddOns));
+    const restaurantItems = restaurants
+      .filter((restaurant) => cart[restaurant.id])
+      .map((item) => ({
+        id: item.id,
+        name: item.searchTerms[0]
+          ? formatDishName(item.searchTerms[0])
+          : item.name,
+        restaurant: item.name,
+        price: item.cost,
+        image: item.image,
+        quantity: cart[item.id],
+      }));
+    window.localStorage.setItem(
+      "fft-cart-items",
+      JSON.stringify([...restaurantItems, ...cartAddOns]),
+    );
+  }, [cart, cartAddOns, storageReady]);
 
   const visibleRestaurants = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -335,102 +361,6 @@ export default function Home() {
     ...cartAddOns,
   ];
 
-  // Smart Mess Page (Meal Plan Selection & Renewal System)
-  if (messOpen) {
-    return (
-      <SmartMessPage
-        onBack={() => setMessOpen(false)}
-        onProceedWithMeal={(meal) => {
-          setCartAddOns((current) => {
-            const idx = current.findIndex((i) => i.id === meal.id);
-            if (idx >= 0) {
-              return current.map((i, k) =>
-                k === idx ? { ...i, quantity: (i.quantity ?? 1) + 1 } : i,
-              );
-            }
-            return [...current, meal];
-          });
-          setMessOpen(false);
-          setCartOpen(true);
-        }}
-      />
-    );
-  }
-
-  // Step 2: Swiggy Cart + Smart Add-Ons Page (no time limit)
-  if (cartOpen) {
-    return (
-      <SwiggyCartPage
-        restaurantName={
-          cartItems[0]?.name ?? cartAddOns[0]?.restaurant ?? "The Saffron House"
-        }
-        items={allCartEntries}
-        onBack={() => setCartOpen(false)}
-        onChangeQty={(id, delta) => {
-          if (typeof id === "number") {
-            changeQuantity(id, delta);
-          } else {
-            changeAddOnQuantity(id, delta);
-          }
-        }}
-        onAddSmartItem={(smartItem) => {
-          setCartAddOns((current) => {
-            const idx = current.findIndex((i) => i.id === smartItem.id);
-            if (idx >= 0) {
-              return current.map((i, k) =>
-                k === idx ? { ...i, quantity: (i.quantity ?? 1) + 1 } : i,
-              );
-            }
-            return [...current, smartItem];
-          });
-        }}
-        onProceedToPay={(finalItems) => {
-          setCartOpen(false);
-          setConfirmedItems(finalItems);
-        }}
-      />
-    );
-  }
-
-  // Step 3: Order Tracking Page (after payment is done)
-  if (confirmedItems) {
-    return (
-      <OrderTracking
-        items={confirmedItems}
-        onBack={() => setConfirmedItems(null)}
-        onAddItemsAndContinue={(selectedAddOns) => {
-          if (selectedAddOns.length > 0) {
-            setCartAddOns((current) => {
-              const next = [...current];
-              for (const entry of selectedAddOns) {
-                const idx = next.findIndex((item) => item.id === entry.item.id);
-                if (idx >= 0) {
-                  next[idx] = {
-                    ...next[idx],
-                    quantity: (next[idx].quantity ?? 1) + entry.qty,
-                  };
-                } else {
-                  next.push({
-                    id: entry.item.id,
-                    name: entry.item.name,
-                    restaurant:
-                      entry.item.category === "same"
-                        ? (confirmedItems[0]?.restaurant ?? "Same Restaurant")
-                        : entry.item.subtitle,
-                    price: entry.item.price,
-                    image: entry.item.image,
-                    quantity: entry.qty,
-                  });
-                }
-              }
-              return next;
-            });
-          }
-        }}
-      />
-    );
-  }
-
   return (
     <div className="min-h-screen bg-white text-[#02060C] pb-20">
       {/* Swiggy Orange Hero Section */}
@@ -471,7 +401,7 @@ export default function Home() {
           <nav className="hidden items-center gap-6 text-sm font-bold text-white md:flex">
             <button
               type="button"
-              onClick={() => setMessOpen(true)}
+              onClick={() => router.push("/smart-mess")}
               className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-extrabold text-white transition hover:bg-white/25"
             >
               <span>🍽️ Mess</span>
@@ -665,9 +595,10 @@ export default function Home() {
             <div
               role="button"
               tabIndex={0}
-              onClick={() => setMessOpen(true)}
+              onClick={() => router.push("/smart-mess")}
               onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") setMessOpen(true);
+                if (e.key === "Enter" || e.key === " ")
+                  router.push("/smart-mess");
               }}
               className="group relative flex min-h-[268px] cursor-pointer flex-col justify-between overflow-hidden rounded-[30px] bg-white p-6 text-[#02060C] shadow-[0_14px_34px_rgba(2,6,12,0.16)] transition hover:-translate-y-1"
             >
@@ -782,15 +713,18 @@ export default function Home() {
       {/* Shop groceries on Instamart */}
       <InstamartSection />
 
-      {/* Discover Best Restaurants (Swiggy Cards + ADD+) */}
-      <section id="restaurants" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      {/* Discover Best Food Items (Swiggy Cards + ADD+) */}
+      <section
+        id="restaurants"
+        className="mx-auto max-w-6xl px-4 py-10 sm:px-6"
+      >
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-extrabold tracking-tight text-[#02060C] sm:text-2xl">
-              Discover best restaurants
+              Discover best food items
             </h2>
             <p className="mt-1 text-xs font-medium text-[#686B78]">
-              {visibleRestaurants.length} restaurants delivering to Indiranagar
+              {visibleRestaurants.length} food options delivering to Indiranagar
             </p>
           </div>
 
@@ -928,7 +862,7 @@ export default function Home() {
         ) : (
           <div className="rounded-2xl border border-[#EAECEF] bg-[#F8F8FA] py-12 text-center">
             <p className="text-base font-bold text-[#02060C]">
-              No restaurants match your search
+              No food items match your search
             </p>
             <button
               type="button"
@@ -954,7 +888,7 @@ export default function Home() {
         <div className="fixed bottom-4 inset-x-0 z-40 px-4">
           <button
             type="button"
-            onClick={() => setCartOpen(true)}
+            onClick={() => router.push("/cart")}
             style={{ backgroundColor: "#1BA672", color: "#FFFFFF" }}
             className="mx-auto flex w-full max-w-5xl cursor-pointer items-center justify-between px-6 py-4 text-[15px] font-extrabold shadow-lg transition hover:opacity-95"
           >

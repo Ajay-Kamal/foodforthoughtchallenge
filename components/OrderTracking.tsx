@@ -55,6 +55,9 @@ interface OrderTrackingProps {
   onAddItemsAndContinue?: (
     selectedAddOns: { item: SmartAddOnItem; qty: number }[],
   ) => void;
+  onOpenAddOns?: (
+    selectedAddOns: { item: SmartAddOnItem; qty: number }[],
+  ) => void;
   isMessOrder?: boolean;
 }
 
@@ -373,6 +376,7 @@ export default function OrderTracking({
   items,
   onBack,
   onAddItemsAndContinue,
+  onOpenAddOns,
   isMessOrder: isMessOrderProp,
 }: OrderTrackingProps) {
   const [secondsLeft, setSecondsLeft] = useState(300); // 05:00 countdown
@@ -522,6 +526,11 @@ export default function OrderTracking({
   };
 
   const handleConfirmAddItems = () => {
+    if (onOpenAddOns) {
+      onOpenAddOns(selectedAddOnList);
+      setQuantities({});
+      return;
+    }
     setCheckoutAddOns(selectedAddOnList);
     setQuantities({});
   };

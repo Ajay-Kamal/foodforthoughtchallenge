@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { SmartAddOnItem, TrackedOrderItem } from "./OrderTracking";
+import RazorpayCheckout from "./RazorpayCheckout";
 
 interface CheckoutAddOnCatalogItem extends SmartAddOnItem {
   filterCategory: "Beverages" | "Snacks" | "Desserts" | "Combos";
@@ -94,7 +95,7 @@ export default function SmartAddOnCheckout({
   const [cartEntries, setCartEntries] = useState<
     { item: SmartAddOnItem; qty: number }[]
   >(initialAddOns);
-
+  const [showPayment, setShowPayment] = useState(false);
   const mainRestaurant = mainItems[0]?.restaurant || "Golden Juice Centre";
   const mainNames = mainItems.map((i) => i.name).join(", ");
   const mainQty = mainItems.reduce((sum, i) => sum + (i.quantity ?? 1), 0);
@@ -112,6 +113,23 @@ export default function SmartAddOnCheckout({
     selectedFilter === "All"
       ? NEARBY_CATALOG.slice(0, 4)
       : NEARBY_CATALOG.filter((c) => c.filterCategory === selectedFilter);
+
+  if (showPayment) {
+    return (
+      <RazorpayCheckout
+        title="Food For Thought Add-Ons"
+        items={cartEntries.map(({ item, qty }) => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          quantity: qty,
+        }))}
+        totalAmount={addOnTotal}
+        onBack={() => setShowPayment(false)}
+        onPaymentSuccess={() => onProceedToFinal(cartEntries)}
+      />
+    );
+  }
 
   const addCatalogItem = (catalogItem: SmartAddOnItem) => {
     setCartEntries((prev) => {
@@ -528,12 +546,12 @@ export default function SmartAddOnCheckout({
 
             <button
               type="button"
-              onClick={() => onProceedToFinal(cartEntries)}
-              className="w-full py-3.5 px-4 rounded-xl text-[14px] font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer flex items-center justify-center gap-2"
+              onClick={() => setShowPayment(true)}
+              disabled={addOnTotal <= 0}
+              className="w-full py-3.5 px-4 rounded-xl text-[14px] font-extrabold shadow-sm hover:opacity-95 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
               style={{ backgroundColor: "#FF5200", color: "#FFFFFF" }}
             >
-              <span>Pay ₹{addOnTotal} &amp; Add to Existing Order</span>
-              <span>→</span>
+              Pay ₹{addOnTotal} &amp; Add to Existing Order →
             </button>
           </aside>
         </div>

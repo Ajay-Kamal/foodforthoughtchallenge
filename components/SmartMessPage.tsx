@@ -556,8 +556,16 @@ export default function SmartMessPage({
   onBack,
   onProceedWithMeal,
 }: SmartMessPageProps) {
-  const todayISO = useMemo(() => toISODate(new Date()), []);
-  const tomorrowISO = useMemo(() => addDays(todayISO, 1), [todayISO]);
+  const [todayISO, setTodayISO] = useState("");
+  const tomorrowISO = useMemo(
+    () => (todayISO ? addDays(todayISO, 1) : ""),
+    [todayISO],
+  );
+
+  useEffect(() => {
+    const today = toISODate(new Date());
+    setTodayISO(today);
+  }, []);
 
   // Active persisted plan
   const [activePlan, setActivePlan] = useState<SavedMessPlan | null>(null);
@@ -566,7 +574,7 @@ export default function SmartMessPage({
 
   // Modal draft state
   const [draftPlanType, setDraftPlanType] = useState<MealPlanType>("today");
-  const [draftDate, setDraftDate] = useState<string>(tomorrowISO);
+  const [draftDate, setDraftDate] = useState<string>("");
   const [draftAddress, setDraftAddress] = useState<string>(
     "Hostel Block B, Amity University Chhattisgarh",
   );
@@ -609,6 +617,8 @@ export default function SmartMessPage({
 
   // Load saved plan and check Monthly/Weekly renewal date
   useEffect(() => {
+    if (!todayISO) return;
+    if (!draftDate) setDraftDate(tomorrowISO);
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) {
@@ -657,7 +667,7 @@ export default function SmartMessPage({
     } catch {
       setShowPlanModal(true);
     }
-  }, [todayISO]);
+  }, [todayISO, tomorrowISO]);
 
   const openModalToChangePlan = (preselect?: MealPlanType) => {
     const planToSelect = preselect ?? activePlan?.planType ?? "today";

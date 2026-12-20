@@ -28,6 +28,12 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Razorpay demo checkout
+
+The checkout is a local UI demo and does not require Razorpay credentials,
+load the Razorpay Checkout script, call Razorpay, or collect/process real
+payments.
+
 ## Available scripts
 
 | Command | Description |
