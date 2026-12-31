@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export interface RazorpayCheckoutItem {
   id: string | number;
@@ -40,9 +40,34 @@ export default function RazorpayCheckout({
   const [status, setStatus] = useState<PaymentStatus>("ready");
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>("upi");
 
+  const itemsKey = useMemo(
+    () =>
+      items
+        .map((item) => `${item.id}:${item.quantity ?? 1}:${item.price}`)
+        .join("|"),
+    [items],
+  );
+
+  // Reset status whenever a new set of items or total is passed in
+  useEffect(() => {
+    setStatus("ready");
+  }, [itemsKey, totalAmount]);
+
+  // Ensure the full checkout view starts at the top so the header is never clipped
+  useEffect(() => {
+    if (variant === "full") {
+      window.scrollTo(0, 0);
+    }
+  }, [variant]);
+
   const completeDemoPayment = () => {
     setStatus("processing");
     window.setTimeout(() => setStatus("success"), 1400);
+  };
+
+  const handleContinue = () => {
+    setStatus("ready");
+    onPaymentSuccess();
   };
 
   const methodSelector = (
@@ -102,7 +127,7 @@ export default function RazorpayCheckout({
             <p className="text-[13px] font-extrabold text-[#138A5B]">Demo payment complete ✓</p>
             <button
               type="button"
-              onClick={onPaymentSuccess}
+              onClick={handleContinue}
               className="w-full rounded-xl py-2.5 text-[13px] font-extrabold text-white"
               style={{ backgroundColor: "#FF5200" }}
             >
@@ -130,7 +155,7 @@ export default function RazorpayCheckout({
       <div className="mx-auto max-w-5xl">
         {onBack && (
           <button type="button" onClick={onBack} className="mb-5 rounded-lg px-2 py-2 text-sm font-bold">
-            ← Back to cart
+            ← Back
           </button>
         )}
         <div className="overflow-hidden rounded-2xl border border-[#DFE3EB] bg-white shadow-[0_24px_70px_rgba(27,54,93,0.12)]">
@@ -153,7 +178,7 @@ export default function RazorpayCheckout({
                   <p className="mt-2 text-sm text-[#6B778C]">
                     ₹{totalAmount.toLocaleString("en-IN")} demo payment completed. No charge occurred.
                   </p>
-                  <button type="button" onClick={onPaymentSuccess} className="mt-6 rounded-xl bg-[#1769AA] px-5 py-3 text-sm font-extrabold text-white">
+                  <button type="button" onClick={handleContinue} className="mt-6 rounded-xl bg-[#1769AA] px-5 py-3 text-sm font-extrabold text-white">
                     Continue →
                   </button>
                 </div>

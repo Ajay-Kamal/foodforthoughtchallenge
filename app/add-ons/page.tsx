@@ -46,6 +46,7 @@ export default function AddOnsPage() {
           })),
         ];
         flowStore.confirmedItems = confirmed;
+        flowStore.selectedAddOns = [];
         router.push("/tracking");
       }}
     />

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { SmartAddOnItem, TrackedOrderItem } from "./OrderTracking";
 import RazorpayCheckout from "./RazorpayCheckout";
 
@@ -96,6 +96,12 @@ export default function SmartAddOnCheckout({
     { item: SmartAddOnItem; qty: number }[]
   >(initialAddOns);
   const [showPayment, setShowPayment] = useState(false);
+
+  useEffect(() => {
+    setCartEntries(initialAddOns);
+    setShowPayment(false);
+  }, [initialAddOns]);
+
   const mainRestaurant = mainItems[0]?.restaurant || "Golden Juice Centre";
   const mainNames = mainItems.map((i) => i.name).join(", ");
   const mainQty = mainItems.reduce((sum, i) => sum + (i.quantity ?? 1), 0);
@@ -117,16 +123,22 @@ export default function SmartAddOnCheckout({
   if (showPayment) {
     return (
       <RazorpayCheckout
+        key={`addon-pay-${addOnTotal}-${cartEntries.map((e) => `${e.item.id}:${e.qty}`).join(",")}`}
         title="Food For Thought Add-Ons"
         items={cartEntries.map(({ item, qty }) => ({
           id: item.id,
           name: item.name,
+          restaurant:
+            item.category === "same" ? mainRestaurant : item.subtitle,
           price: item.price,
           quantity: qty,
         }))}
         totalAmount={addOnTotal}
         onBack={() => setShowPayment(false)}
-        onPaymentSuccess={() => onProceedToFinal(cartEntries)}
+        onPaymentSuccess={() => {
+          setShowPayment(false);
+          onProceedToFinal(cartEntries);
+        }}
       />
     );
   }
